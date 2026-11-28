@@ -1,0 +1,30 @@
+# Briefing for the data protection adviser and the accountant
+
+Prepared for the owner to hand over. Facts about what the platform does are stated first; the questions follow.
+
+## What the platform does
+Olutech Cyberworld DigitalHub is a web platform for students and working professionals in Nigeria. Customers sign in with Google, request assisted online services (CVs, letters, document preparation and, later, guided registrations such as NERD and NYSC), pay by bank transfer to a business account, and receive finished files by email. Staff prepare the work on designated computers.
+
+Personal data collected: name, email, optionally phone number, uploaded documents and, for registrations, sensitive details such as NIN, date of birth and matriculation or JAMB numbers. Sensitive fields are encrypted before storage and read only by the assigned operator, each read being logged. Portal passwords are never stored. Files and answers are deleted automatically a set time after delivery (default seven days, up to 30), with email warnings. A minimal business record survives: reference, service, price, payment status and amounts, dates, a file fingerprint and delivery status. The customer's account profile and consent records remain. The database and file storage sit in a European region on Supabase; the site runs on Cloudflare's network; email goes through a third-party sending provider.
+
+## Data protection adviser: questions
+1. Must the business register with the Nigeria Data Protection Commission as a controller or processor of major importance, and what are the fees and deadlines?
+2. Which lawful basis applies to each service? Our view is contract for the requested service and separate, unticked consent only for optional uses such as marketing.
+3. Transfers abroad: the database sits in Europe, the site is served from Cloudflare's global network, and email passes through a provider. What notices, contracts or safeguards are needed?
+4. Please review the draft wording of the privacy notice, terms, deletion schedule, the no-resend-after-grace-period policy and the statement of what we keep after deletion, including that the deleted request stays linked to the customer's account.
+5. Assisted registrations: some portals forbid sharing logins. Is a one-time secret handled only by the assigned operator, shown once and wiped, acceptable? Which services should we not offer?
+6. Rights requests (access, correction, erasure) interact with automatic deletion and the retained business record. What process do you advise?
+7. Staff working copies on office computers: are our controls enough (folder per ticket by reference, disk encryption, deletion tasks with attestation)?
+8. What is the breach notification process and timeline?
+9. Some customers may be under 18 (for example school candidates). What changes?
+10. The free hosting plan has no automatic backups; the paid plan keeps seven days. What must the notice say about backups?
+
+## Accountant: questions
+1. Business registration and tax treatment of service income received by bank transfer.
+2. How long must payment records be kept? (This sets the retention of the minimal business record.)
+3. Is a dedicated business account required for receipts?
+4. Treatment of refunds, and of costs billed in US dollars while prices are in naira.
+5. Any VAT or small-company thresholds that affect how prices are displayed.
+
+## Consumer pricing: question for the adviser
+The site shows an old price struck through beside a lower offer price, but only during a labelled promotion with an end date, and the old price is the genuine standard price. Do Nigerian consumer-protection rules restrict reference-price comparisons, and what evidence of the standard price should we keep?
