@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "olutech-digitalhub",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-08-26",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+
+  // After the first deploy, attach the site address in the Cloudflare dashboard (docs/SETUP.md, section 9).
+  // To manage it from this file instead, add:
+  // "routes": [{ "pattern": "digitalhub.olutechworld.com", "custom_domain": true }]
+}

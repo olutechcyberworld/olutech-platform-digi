@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f5f7f6;
+  --surface: #ffffff;
+  --ink: #12263a;
+  --muted: #566872;
+  --line: #d3dbd7;
+  --signal: #0e7c59;
+  --on-signal: #ffffff;
+  --amber: #f2b134;
+  --focus: #12263a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1a22;
+    --surface: #15242e;
+    --ink: #e7eeea;
+    --muted: #9fb0b8;
+    --line: #28404d;
+    --signal: #3dbf8a;
+    --on-signal: #06231a;
+    --focus: #f2b134;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-on-signal: var(--on-signal);
+  --color-amber: var(--amber);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
