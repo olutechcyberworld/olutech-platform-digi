@@ -48,3 +48,9 @@ next-env.d.ts
 
 *.patch
 supabase/*
+!supabase/migrations 
+# Supabase: migrations and tests under supabase/ are tracked. Only scratch files and ops scripts stay local.
+# supabase/ops can hold real email addresses or data, so it is kept off GitHub on purpose.
+supabase/.temp
+supabase/.branches
+supabase/ops/

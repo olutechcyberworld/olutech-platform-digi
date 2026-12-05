@@ -52,4 +52,9 @@ describe("environment template", () => {
   it("lists the secret key without the public prefix", () => {
     expect(lines).toContain("SUPABASE_SECRET_KEY");
   });
+  it("lists the encryption and email settings, none of them public", () => {
+    for (const name of ["SENSITIVE_DATA_KEY", "SENSITIVE_DATA_KEY_PREVIOUS", "EMAIL_PROVIDER", "EMAIL_FROM", "RESEND_API_KEY"]) {
+      expect(lines).toContain(name);
+    }
+  });
 });

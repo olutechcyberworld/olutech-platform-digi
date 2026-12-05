@@ -9,12 +9,17 @@ export function SiteHeader() {
         <Link href="/" className="text-base font-semibold tracking-tight">
           {m.brand}
         </Link>
-        <Link
-          href="/signin"
-          className="rounded-md border border-line px-3.5 py-2 text-sm font-medium hover:border-ink"
-        >
-          {m.nav.signIn}
-        </Link>
+        <nav className="flex items-center gap-3">
+          <Link href="/services" className="px-2 py-2 text-sm font-medium hover:underline">
+            {m.services.navLabel}
+          </Link>
+          <Link
+            href="/signin"
+            className="rounded-md border border-line px-3.5 py-2 text-sm font-medium hover:border-ink"
+          >
+            {m.nav.signIn}
+          </Link>
+        </nav>
       </div>
     </header>
   );

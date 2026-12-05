@@ -1,5 +1,7 @@
 # One-time setup
 
+> **Start with `docs/START-HERE.md`.** It is the single step-by-step guide for applying patches, running the database files, getting keys and testing. Sections 4 and 11 below describe `npx supabase db push`, which is superseded: migrations are now run by hand in the Supabase SQL editor (amendment A9).
+
 You do these steps; they need your accounts. Menu names in the Supabase and Google dashboards change from time to
 time, so follow the intent if a label differs slightly.
 

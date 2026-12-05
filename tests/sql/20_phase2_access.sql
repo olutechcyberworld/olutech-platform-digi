@@ -67,7 +67,7 @@ insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   (t.id('uB'),     'b@cust.test',      now(), '{"provider":"google"}');
 
 insert into public.services (id, category_id, slug, service_class, status)
-  select t.id('svc1'), id, 'cv-writing', 'remote', 'active' from public.service_categories where slug = 'cvs-and-letters';
+  select t.id('svc1'), id, 'fixture-cv', 'remote', 'active' from public.service_categories where slug = 'cvs-and-letters';
 insert into public.services (id, category_id, slug, service_class, status)
   select t.id('svc2'), id, 'letters', 'remote', 'active' from public.service_categories where slug = 'cvs-and-letters';
 

@@ -1,0 +1,610 @@
+{
+  "service": {
+    "slug": "cv-writing",
+    "category": "cvs-and-letters",
+    "door": 1,
+    "serviceClass": "remote"
+  },
+  "version": {
+    "number": 1,
+    "deliveryMode": "attachment",
+    "graceDays": 14
+  },
+  "formSchema": {
+    "version": 1,
+    "sections": [
+      {
+        "key": "format",
+        "fields": [
+          {
+            "key": "cv_format",
+            "type": "select",
+            "required": true,
+            "options": [
+              "private_sector",
+              "public_sector",
+              "academic",
+              "fresh_graduate"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "about_you",
+        "fields": [
+          {
+            "key": "full_name",
+            "type": "text",
+            "required": true,
+            "minLength": 2,
+            "maxLength": 120
+          },
+          {
+            "key": "phone",
+            "type": "phone",
+            "required": true
+          },
+          {
+            "key": "cv_email",
+            "type": "email"
+          },
+          {
+            "key": "location",
+            "type": "text",
+            "maxLength": 120
+          },
+          {
+            "key": "online_profile",
+            "type": "text",
+            "maxLength": 200
+          }
+        ]
+      },
+      {
+        "key": "target",
+        "fields": [
+          {
+            "key": "target_role",
+            "type": "text",
+            "required": true,
+            "maxLength": 120
+          },
+          {
+            "key": "target_organisation",
+            "type": "text",
+            "maxLength": 160
+          },
+          {
+            "key": "job_advert",
+            "type": "file",
+            "accept": [
+              "application/pdf",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "image/jpeg",
+              "image/png"
+            ],
+            "maxFiles": 1,
+            "maxBytes": 5242880
+          },
+          {
+            "key": "existing_cv",
+            "type": "file",
+            "accept": [
+              "application/pdf",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            ],
+            "maxFiles": 1,
+            "maxBytes": 5242880
+          }
+        ]
+      },
+      {
+        "key": "career",
+        "fields": [
+          {
+            "key": "nysc_status",
+            "type": "select",
+            "required": true,
+            "options": [
+              "not_yet_mobilised",
+              "currently_serving",
+              "completed",
+              "exempted"
+            ],
+            "showIf": {
+              "field": "cv_format",
+              "equals": "fresh_graduate"
+            }
+          },
+          {
+            "key": "work_history",
+            "type": "long_text",
+            "required": true,
+            "maxLength": 6000,
+            "showIf": {
+              "field": "cv_format",
+              "in": [
+                "private_sector",
+                "public_sector",
+                "academic"
+              ]
+            }
+          },
+          {
+            "key": "projects_and_experience",
+            "type": "long_text",
+            "required": true,
+            "maxLength": 6000,
+            "showIf": {
+              "field": "cv_format",
+              "equals": "fresh_graduate"
+            }
+          },
+          {
+            "key": "education",
+            "type": "long_text",
+            "required": true,
+            "maxLength": 4000
+          },
+          {
+            "key": "skills",
+            "type": "long_text",
+            "required": true,
+            "maxLength": 3000
+          },
+          {
+            "key": "certifications",
+            "type": "long_text",
+            "maxLength": 3000
+          },
+          {
+            "key": "research_interests",
+            "type": "text",
+            "maxLength": 400,
+            "showIf": {
+              "field": "cv_format",
+              "equals": "academic"
+            }
+          },
+          {
+            "key": "publications",
+            "type": "long_text",
+            "maxLength": 6000,
+            "showIf": {
+              "field": "cv_format",
+              "equals": "academic"
+            }
+          }
+        ]
+      },
+      {
+        "key": "referees",
+        "fields": [
+          {
+            "key": "referees_choice",
+            "type": "select",
+            "required": true,
+            "options": [
+              "provide",
+              "on_request",
+              "none"
+            ]
+          },
+          {
+            "key": "referees",
+            "type": "long_text",
+            "required": true,
+            "sensitive": true,
+            "maxLength": 3000,
+            "showIf": {
+              "field": "referees_choice",
+              "equals": "provide"
+            }
+          }
+        ]
+      },
+      {
+        "key": "personal_details",
+        "fields": [
+          {
+            "key": "personal_fields",
+            "type": "multi_select",
+            "options": [
+              "date_of_birth",
+              "sex",
+              "marital_status",
+              "nationality",
+              "state_of_origin",
+              "lga",
+              "place_of_birth",
+              "religion",
+              "children_count",
+              "passport_photo"
+            ],
+            "defaults": [
+              {
+                "when": {
+                  "field": "cv_format",
+                  "equals": "public_sector"
+                },
+                "value": [
+                  "date_of_birth",
+                  "sex",
+                  "marital_status",
+                  "nationality",
+                  "state_of_origin",
+                  "lga"
+                ]
+              },
+              {
+                "when": {
+                  "field": "cv_format",
+                  "equals": "academic"
+                },
+                "value": [
+                  "date_of_birth",
+                  "sex",
+                  "marital_status",
+                  "nationality",
+                  "state_of_origin",
+                  "lga",
+                  "place_of_birth"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "date_of_birth",
+            "type": "date",
+            "required": true,
+            "sensitive": true,
+            "minDate": "1900-01-01",
+            "maxDate": "today",
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "date_of_birth"
+            }
+          },
+          {
+            "key": "sex",
+            "type": "select",
+            "required": true,
+            "sensitive": true,
+            "options": [
+              "male",
+              "female"
+            ],
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "sex"
+            }
+          },
+          {
+            "key": "marital_status",
+            "type": "select",
+            "required": true,
+            "sensitive": true,
+            "options": [
+              "single",
+              "married",
+              "divorced",
+              "widowed",
+              "separated"
+            ],
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "marital_status"
+            }
+          },
+          {
+            "key": "nationality",
+            "type": "text",
+            "required": true,
+            "sensitive": true,
+            "maxLength": 80,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "nationality"
+            }
+          },
+          {
+            "key": "state_of_origin",
+            "type": "select",
+            "required": true,
+            "sensitive": true,
+            "options": [
+              "Abia",
+              "Adamawa",
+              "Akwa Ibom",
+              "Anambra",
+              "Bauchi",
+              "Bayelsa",
+              "Benue",
+              "Borno",
+              "Cross River",
+              "Delta",
+              "Ebonyi",
+              "Edo",
+              "Ekiti",
+              "Enugu",
+              "Gombe",
+              "Imo",
+              "Jigawa",
+              "Kaduna",
+              "Kano",
+              "Katsina",
+              "Kebbi",
+              "Kogi",
+              "Kwara",
+              "Lagos",
+              "Nasarawa",
+              "Niger",
+              "Ogun",
+              "Ondo",
+              "Osun",
+              "Oyo",
+              "Plateau",
+              "Rivers",
+              "Sokoto",
+              "Taraba",
+              "Yobe",
+              "Zamfara",
+              "Federal Capital Territory"
+            ],
+            "optionLabels": "literal",
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "state_of_origin"
+            }
+          },
+          {
+            "key": "lga",
+            "type": "text",
+            "required": true,
+            "sensitive": true,
+            "maxLength": 120,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "lga"
+            }
+          },
+          {
+            "key": "place_of_birth",
+            "type": "text",
+            "required": true,
+            "sensitive": true,
+            "maxLength": 120,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "place_of_birth"
+            }
+          },
+          {
+            "key": "religion",
+            "type": "text",
+            "required": true,
+            "sensitive": true,
+            "maxLength": 80,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "religion"
+            }
+          },
+          {
+            "key": "children_count",
+            "type": "number",
+            "required": true,
+            "sensitive": true,
+            "integer": true,
+            "min": 0,
+            "max": 20,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "children_count"
+            }
+          },
+          {
+            "key": "passport_photo",
+            "type": "file",
+            "required": true,
+            "sensitive": true,
+            "accept": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "maxFiles": 1,
+            "maxBytes": 2097152,
+            "showIf": {
+              "field": "personal_fields",
+              "includes": "passport_photo"
+            }
+          }
+        ]
+      },
+      {
+        "key": "extras",
+        "fields": [
+          {
+            "key": "add_cover_letter",
+            "type": "checkbox"
+          },
+          {
+            "key": "extra_revisions",
+            "type": "number",
+            "integer": true,
+            "min": 0,
+            "max": 5
+          },
+          {
+            "key": "notes",
+            "type": "long_text",
+            "maxLength": 2000
+          }
+        ]
+      }
+    ]
+  },
+  "pricingRules": {
+    "currency": "NGN",
+    "includedRevisions": 2,
+    "lines": [
+      {
+        "key": "base",
+        "type": "base",
+        "priceKey": "base"
+      },
+      {
+        "key": "academic_format",
+        "type": "conditional",
+        "priceKey": "academic_format",
+        "when": {
+          "field": "cv_format",
+          "equals": "academic"
+        }
+      },
+      {
+        "key": "cover_letter",
+        "type": "add_on",
+        "priceKey": "cover_letter",
+        "when": {
+          "field": "add_cover_letter",
+          "equals": true
+        }
+      },
+      {
+        "key": "extra_revisions",
+        "type": "per_unit",
+        "priceKey": "extra_revision",
+        "quantityField": "extra_revisions",
+        "maxQuantity": 5
+      }
+    ]
+  },
+  "workflow": {},
+  "translations": {
+    "en": {
+      "labels": {
+        "service.name": "CV writing",
+        "section.format": "Choose your CV format",
+        "section.about_you": "About you",
+        "section.target": "The job you are aiming for",
+        "section.career": "Your background",
+        "section.referees": "Referees",
+        "section.personal_details": "Personal details on your CV",
+        "section.extras": "Extras",
+        "field.cv_format": "Which CV format do you need?",
+        "field.full_name": "Full name",
+        "field.phone": "Phone number",
+        "field.cv_email": "Email address to show on the CV",
+        "field.location": "City and state",
+        "field.online_profile": "LinkedIn or portfolio link",
+        "field.target_role": "Job title you are applying for",
+        "field.target_organisation": "Organisation you are applying to, if known",
+        "field.job_advert": "Job advert or requirements (optional)",
+        "field.existing_cv": "Your current CV, if you have one (optional)",
+        "field.nysc_status": "NYSC status",
+        "field.work_history": "Work experience",
+        "field.projects_and_experience": "Internships, industrial training, projects and volunteering",
+        "field.education": "Education",
+        "field.skills": "Skills",
+        "field.certifications": "Certifications and training",
+        "field.research_interests": "Research interests",
+        "field.publications": "Publications, conferences and grants",
+        "field.referees_choice": "Referees",
+        "field.referees": "Referee details",
+        "field.personal_fields": "Which personal details should appear on your CV?",
+        "field.date_of_birth": "Date of birth",
+        "field.sex": "Sex",
+        "field.marital_status": "Marital status",
+        "field.nationality": "Nationality",
+        "field.state_of_origin": "State of origin",
+        "field.lga": "Local government area",
+        "field.place_of_birth": "Place of birth",
+        "field.religion": "Religion",
+        "field.children_count": "Number of children",
+        "field.passport_photo": "Passport photograph",
+        "field.add_cover_letter": "Add a cover letter",
+        "field.extra_revisions": "Extra revisions beyond the two included",
+        "field.notes": "Anything else we should know?",
+        "option.cv_format.private_sector": "Private sector (companies and organisations)",
+        "option.cv_format.public_sector": "Public sector and government",
+        "option.cv_format.academic": "Academic (lecturing, research and fellowships)",
+        "option.cv_format.fresh_graduate": "Fresh graduate (education first, with NYSC status)",
+        "option.nysc_status.not_yet_mobilised": "Not yet mobilised",
+        "option.nysc_status.currently_serving": "Currently serving",
+        "option.nysc_status.completed": "Completed, with certificate",
+        "option.nysc_status.exempted": "Exempted",
+        "option.referees_choice.provide": "I will give referee details",
+        "option.referees_choice.on_request": "Write “Referees available on request”",
+        "option.referees_choice.none": "Leave referees out",
+        "option.sex.male": "Male",
+        "option.sex.female": "Female",
+        "option.marital_status.single": "Single",
+        "option.marital_status.married": "Married",
+        "option.marital_status.divorced": "Divorced",
+        "option.marital_status.widowed": "Widowed",
+        "option.marital_status.separated": "Separated",
+        "price.base": "CV writing",
+        "price.academic_format": "Academic CV format",
+        "price.cover_letter": "Cover letter",
+        "price.extra_revisions": "Extra revisions",
+        "option.personal_fields.date_of_birth": "Date of birth",
+        "option.personal_fields.sex": "Sex",
+        "option.personal_fields.marital_status": "Marital status",
+        "option.personal_fields.nationality": "Nationality",
+        "option.personal_fields.state_of_origin": "State of origin",
+        "option.personal_fields.lga": "Local government area",
+        "option.personal_fields.place_of_birth": "Place of birth",
+        "option.personal_fields.religion": "Religion",
+        "option.personal_fields.children_count": "Number of children",
+        "option.personal_fields.passport_photo": "Passport photograph"
+      },
+      "instructions": {
+        "field.cv_format": "Pick the format that matches who you are applying to. If you are not sure, choose private sector, and tell us what the employer asks for under “Anything else we should know”.",
+        "field.full_name": "As you want it to appear on the CV.",
+        "field.phone": "Nigerian numbers can be typed as 0803 123 4567 or +234 803 123 4567.",
+        "field.cv_email": "Leave this empty to use your account email.",
+        "field.job_advert": "A photo or PDF of the advert helps us match your CV to what the employer asks for.",
+        "field.existing_cv": "We will use it as a starting point.",
+        "field.work_history": "List each job with the employer, your title, the dates, and what you did or achieved. Rough notes are fine; we will shape them.",
+        "field.projects_and_experience": "Include industrial training (SIWES), your final-year project, internships and volunteering.",
+        "field.education": "Institutions, qualifications, grades and years.",
+        "field.referees_choice": "Ask your referees before you list them.",
+        "field.referees": "Names, positions, organisations and contact details. These are encrypted and used only to put on your CV.",
+        "field.personal_fields": "Include only what the employer asks for. Many private employers do not need these details, while public service and academic applications often do. The pre-selected items follow the format you chose; change them freely. Everything you enter here is encrypted.",
+        "field.religion": "Only if the employer asks for it.",
+        "field.children_count": "Only if the employer asks for it.",
+        "field.passport_photo": "A clear head-and-shoulders photo. Only if the employer asks for one.",
+        "field.add_cover_letter": "A cover letter written to match your CV and the job.",
+        "field.extra_revisions": "Two revisions are included. Each extra revision is charged separately.",
+        "field.notes": "Anything the employer asked for, or anything you want us to emphasise."
+      },
+      "messages": {
+        "notice.summary": "We use what you enter only to prepare your CV. Referee details and any personal details you choose to include are encrypted. We email your finished files to you, then delete them and everything else we hold about your request from our platform and from the devices our team works on, 14 days after delivery. We keep a minimal business record: your reference, the service, the price, payment status, dates, delivery status and a checksum of each file. After the 14 days we cannot resend files, unless the fault was ours, so please save them when they arrive. A copy you keep in your own email or chats is outside our control."
+      },
+      "consentText": null,
+      "scopeStatement": "What we do: we write and format your CV from the information you give us, in the format you choose. We email it to you as Word and PDF files, send your first draft within two working days after we confirm your payment, and include two revisions. What you do: give us accurate and complete information, and read the draft carefully before you approve it. We do not invent qualifications, jobs or dates, and we do not apply for jobs on your behalf. If something you ask for would misstate your record, we will tell you and leave it out."
+    }
+  },
+  "prices": [
+    {
+      "priceKey": "base",
+      "listPriceMinor": 500000
+    },
+    {
+      "priceKey": "academic_format",
+      "listPriceMinor": 200000
+    },
+    {
+      "priceKey": "cover_letter",
+      "listPriceMinor": 300000
+    },
+    {
+      "priceKey": "extra_revision",
+      "listPriceMinor": 150000
+    }
+  ],
+  "pricesNote": "TEST PLACEHOLDER: replace with the real price before launch"
+}
