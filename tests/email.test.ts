@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { parseEmailConfig } from "@/lib/email/config-schema";
 import { createLogProvider } from "@/lib/email/log";
@@ -125,6 +126,33 @@ describe("email settings", () => {
   it("rejects a sender address that could inject headers", () => {
     expect(() => parseEmailConfig({ ...resend, EMAIL_FROM: "a@example.com\r\nBcc: x@example.com" })).toThrow(/EMAIL_FROM/);
     expect(() => parseEmailConfig({ ...resend, EMAIL_FROM: "not an address" })).toThrow(/EMAIL_FROM/);
+  });
+  it("treats a blank setting as not set, because an empty line in .env.local gives an empty string", () => {
+    const log = { EMAIL_PROVIDER: "log", EMAIL_FROM: "Olutech Cyberworld DigitalHub <hello@olutechworld.com>" };
+    expect(parseEmailConfig({ ...log, RESEND_API_KEY: "" }, "development").EMAIL_PROVIDER).toBe("log");
+    expect(parseEmailConfig({ ...log, RESEND_API_KEY: "   " }, "development").RESEND_API_KEY).toBeUndefined();
+    // for Resend a blank key is still a missing key, named once
+    let message = "";
+    try { parseEmailConfig({ ...resend, RESEND_API_KEY: "" }); } catch (e) { message = String(e); }
+    expect(message).toMatch(/RESEND_API_KEY/);
+    expect(message.match(/RESEND_API_KEY/g)).toHaveLength(1);
+    // blank provider and sender are still errors
+    expect(() => parseEmailConfig({ ...log, EMAIL_PROVIDER: "" }, "development")).toThrow(/EMAIL_PROVIDER/);
+    expect(() => parseEmailConfig({ ...log, EMAIL_FROM: "  " }, "development")).toThrow(/EMAIL_FROM/);
+  });
+  it("ignores spaces around a value but never lets a line break inside one through", () => {
+    expect(parseEmailConfig({ EMAIL_PROVIDER: " log ", EMAIL_FROM: "  dev@example.com  " }, "development").EMAIL_FROM).toBe("dev@example.com");
+    expect(() => parseEmailConfig({ EMAIL_PROVIDER: "log", EMAIL_FROM: "dev@example.com\r\nBcc: x@example.com" }, "development")).toThrow(/EMAIL_FROM/);
+  });
+  it("accepts the settings exactly as .env.example ships them, once the log provider is chosen for development", () => {
+    const raw: Record<string, string> = {};
+    for (const line of readFileSync(".env.example", "utf8").split("\n")) {
+      const m = /^([A-Z_]+)=(.*)$/.exec(line);
+      // a .env loader removes one pair of surrounding quotes
+      if (m) raw[m[1]] = m[2].replace(/^"(.*)"$/, "$1");
+    }
+    expect(raw.RESEND_API_KEY).toBe("");
+    expect(parseEmailConfig({ EMAIL_PROVIDER: "log", EMAIL_FROM: raw.EMAIL_FROM, RESEND_API_KEY: raw.RESEND_API_KEY }, "development").EMAIL_PROVIDER).toBe("log");
   });
   it("allows the log provider in development and refuses it in production", () => {
     const log = { EMAIL_PROVIDER: "log", EMAIL_FROM: "dev@example.com" };

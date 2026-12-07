@@ -482,7 +482,47 @@
       }
     ]
   },
-  "workflow": {},
+  "workflow": {
+    "version": 1,
+    "stages": [
+      {
+        "id": "payment",
+        "step": "confirm_payment",
+        "title": "Payment",
+        "next": "paid"
+      },
+      {
+        "id": "paid",
+        "step": "operator_task",
+        "title": "Preparing your documents",
+        "role": "operator",
+        "turnaroundWorkingDays": 2,
+        "next": "delivered"
+      },
+      {
+        "id": "delivered",
+        "step": "awaiting_customer_action",
+        "title": "Delivered, waiting for you",
+        "timeoutDays": "grace",
+        "on": {
+          "confirm": "completed",
+          "revision": "revision"
+        }
+      },
+      {
+        "id": "revision",
+        "step": "revision_loop",
+        "title": "Revision",
+        "includedRevisions": "pricing",
+        "next": "delivered"
+      },
+      {
+        "id": "completed",
+        "step": "delivery_confirmation",
+        "title": "Completed"
+      }
+    ]
+  },
   "translations": {
     "en": {
       "labels": {

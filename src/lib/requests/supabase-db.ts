@@ -49,7 +49,7 @@ export function createSupabaseRequestDb(client: SupabaseClient): RequestDb {
     async loadVersion(versionId) {
       const { data, error } = await client
         .from("service_versions")
-        .select("id, version_number, service_id, form_schema, pricing_rules, services!inner(slug), service_translations(language, labels, instructions, messages, consent_text, scope_statement)")
+        .select("id, version_number, service_id, form_schema, pricing_rules, services!service_versions_service_id_fkey!inner(slug), service_translations(language, labels, instructions, messages, consent_text, scope_statement)")
         .eq("id", versionId)
         .maybeSingle();
       if (error) throw new Error("Could not load the service version.");

@@ -17,6 +17,15 @@ Legend: Decided = settled now. Research = checked from public pages, still to co
 | Igbo | Deferred | Add when someone on the team can serve it. |
 | Free plan commercial use and upgrade triggers | Research, unresolved | Sources disagree: a community answer and a blog say commercial use is allowed, while another article calls the free tier a non-commercial sandbox. Get written confirmation from Supabase before launch. You still need to set the numbers for the upgrade triggers. |
 | Prices | Decided | Admin-managed append-only price history with a struck-through old price shown only during a labelled promotion (amendment A1). Whether Nigerian consumer-protection rules restrict reference prices is a question for the adviser. |
+| Virus scanning of uploads | Open | Uploads are checked for their real type but not scanned for malware (amendment A18). Decide whether a scanning service is needed before real customers upload files, and what it would cost. |
+| Expiring-link delivery | Not built | A service version that delivers by expiring link is refused with a clear message (A19). The CV and letters deliver by attachment. Build it before a service for sensitive documents needs it. |
+| Public holidays in the turnaround | Open | The promised delivery time skips weekends but not Nigerian public holidays (A21). Add a holiday list if it causes missed promises. |
+| Buying more revisions | Not built | When the included changes are used the customer is told to contact us (A20). Selling extra changes from the request page needs a new payment on an existing request. |
+| Reassigning a ticket | Not built | A ticket belongs to the operator who confirmed its payment. An admin can act on any ticket, but there is no screen to hand one to another operator. Needed before there are several operators. |
+| Orphaned stored files | Open | A file left in storage by a failed step is not deleted until the clean-up job of patch 0011 exists. The same job must delete storage files before the ticket purge runs. |
+| Upload size on the free Workers plan | Unverified | Files pass through the server, which reads and hashes them. The free plan's 10 ms CPU limit may refuse large uploads, and the first sign would be Cloudflare error 1102. The $5 plan is the planned remedy and is already a stated trigger. |
+| Emails in other languages | Deferred | The delivery email and the new screens are in English until phase 6. |
+| Underpayment settlement | Open | A payment that arrives short is recorded as underpaid and the customer is told, but a top-up or a refund is not built (amendment A16). Decide the rule before the first real customer. |
 | Staff accounts | Decided | Admin-created and managed, separate from customer accounts, two-step verification enforced by the database (amendment A2). |
 | Door 3 | Deferred | Designed separately against the shared ticket record. |
 

@@ -19,9 +19,13 @@ export type EmailConfig = z.infer<typeof schema>;
 
 /** Names the problem settings without echoing their values. The log provider is refused in production, where it would silently drop every email. */
 export function parseEmailConfig(raw: Record<string, string | undefined>, nodeEnv?: string): EmailConfig {
-  const result = schema.safeParse(raw);
+  // A line such as `RESEND_API_KEY=` in .env.local gives an empty string, not an unset value. The example file ships that
+  // line blank for people who use the log provider, so a blank or all-space setting counts as not set.
+  const cleaned: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(raw)) cleaned[key] = value === undefined || value.trim() === "" ? undefined : value.trim();
+  const result = schema.safeParse(cleaned);
   if (!result.success) {
-    const problems = result.error.issues.map((i) => i.path.join(".") || "(root)").join(", ");
+    const problems = [...new Set(result.error.issues.map((i) => i.path.join(".") || "(root)"))].join(", ");
     throw new Error(`Invalid or missing email settings: ${problems}. See .env.example.`);
   }
   if (result.data.EMAIL_PROVIDER === "log" && nodeEnv === "production") {

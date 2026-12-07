@@ -52,7 +52,8 @@ export function parseKeySlot(raw: string | undefined, settingName: string): KeyS
 
 export function parseKeyRing(raw: { SENSITIVE_DATA_KEY?: string; SENSITIVE_DATA_KEY_PREVIOUS?: string }): KeyRing {
   const current = parseKeySlot(raw.SENSITIVE_DATA_KEY, "SENSITIVE_DATA_KEY");
-  if (!raw.SENSITIVE_DATA_KEY_PREVIOUS) return { current };
+  // A blank line in .env.local (as .env.example ships it) or one of spaces means there is no previous key.
+  if (!raw.SENSITIVE_DATA_KEY_PREVIOUS?.trim()) return { current };
   const previous = parseKeySlot(raw.SENSITIVE_DATA_KEY_PREVIOUS, "SENSITIVE_DATA_KEY_PREVIOUS");
   if (previous.id === current.id) throw new Error("SENSITIVE_DATA_KEY_PREVIOUS must use a different id from SENSITIVE_DATA_KEY.");
   return { current, previous };

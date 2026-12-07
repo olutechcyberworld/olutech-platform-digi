@@ -197,6 +197,8 @@ describe("the Supabase adapter", () => {
     expect(v?.translations.en?.labels["service.name"]).toBe("CV writing");
     expect(v?.translations.en?.scopeStatement).toMatch(/two working days/);
     expect(calls.find((c) => c.eq)?.eq).toEqual(["id", version.id]);
+    // The two tables are linked twice, so the embed must name the constraint (see tests/sql/75_embed_contract.sql).
+    expect(calls.find((c) => c.select)?.select).toContain("services!service_versions_service_id_fkey!inner(slug)");
     expect(await createSupabaseRequestDb(fakeClient({}).client).loadVersion(version.id)).toBeNull();
     await expect(createSupabaseRequestDb(fakeClient({ versionError: true }).client).loadVersion(version.id)).rejects.toThrow("Could not load the service version.");
   });
