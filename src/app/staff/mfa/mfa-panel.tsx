@@ -38,10 +38,21 @@ export function MfaPanel({ mode, factorId }: { mode: "enrol" | "verify"; factorI
     if (!id) return;
     setBusy(true);
     setMessage(null);
-    const { error } = await createClient().auth.mfa.challengeAndVerify({ factorId: id, code: code.replace(/\s/g, "") });
-    if (error) {
+    // The server checks the code, so that it sees the moment the person proves themselves and starts the staff session.
+    const reply = await fetch("/staff/mfa/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ factorId: id, code: code.replace(/\s/g, "") }),
+    }).catch(() => null);
+    const result = reply ? ((await reply.json().catch(() => null)) as { ok?: boolean; reason?: string } | null) : null;
+    if (!result?.ok) {
       setBusy(false);
-      setMessage("That code was not accepted. Wait for a new code in your app and try again.");
+      setMessage(
+        result?.reason === "session"
+          ? "The code was right, but the staff session could not be started. Please try again, and tell the admin if it keeps failing."
+          : "That code was not accepted. Wait for a new code in your app and try again.",
+      );
       return;
     }
     // The new session cookies are already set, so the server renders the staff area for an aal2 session.

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StaffShell } from "@/components/staff-shell";
 import { getStaffContext } from "@/lib/staff/context";
+import { sessionEndedPath } from "@/lib/staff/session";
 import { MfaPanel } from "./mfa-panel";
 
 export const metadata: Metadata = { title: "Two-step verification", robots: { index: false } };
@@ -12,6 +13,7 @@ async function Content() {
   if (state.state === "anonymous") redirect("/staff/signin");
   if (state.state === "not_staff") redirect("/staff/signin?error=not_staff");
   if (state.state === "ready") redirect("/staff");
+  if (state.state === "session_ended") redirect(sessionEndedPath(state.reason));
   return state.state === "needs_verification" ? <MfaPanel mode="verify" factorId={state.factorId} /> : <MfaPanel mode="enrol" />;
 }
 

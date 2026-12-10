@@ -85,6 +85,24 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             ])}
           />
           <Table
+            title="Top-ups"
+            note="Money paid towards an underpayment, each backed by its own credit."
+            head={["Payment", "Ticket", "Top-up", "Confirmed", "By", "Credit time", "Bank reference"]}
+            rows={rows.filter((r) => r.kind === "topup").map((r) => [
+              r.payment_reference ?? "", `${r.ticket_reference ?? ""}${r.is_test ? " (test)" : ""}`, money(r.amount_received_minor, r.currency),
+              r.confirmed_at ? formatLagos(r.confirmed_at) : "", r.confirmed_by_name ?? "", r.credited_at ? formatLagos(r.credited_at) : "", r.bank_reference ?? "",
+            ])}
+          />
+          <Table
+            title="Refunds paid"
+            note="Money sent back to customers. Each should appear as a debit on the bank statement with this reference."
+            head={["Payment", "Ticket", "Refunded", "Paid", "By", "Bank reference"]}
+            rows={rows.filter((r) => r.kind === "refund").map((r) => [
+              r.payment_reference ?? "", `${r.ticket_reference ?? ""}${r.is_test ? " (test)" : ""}`, money(r.amount_received_minor, r.currency),
+              r.confirmed_at ? formatLagos(r.confirmed_at) : "", r.confirmed_by_name ?? "", r.bank_reference ?? "",
+            ])}
+          />
+          <Table
             title="Open payments"
             note="Not yet confirmed. These are all open payments, whatever the date."
             head={["Payment", "Ticket", "Status", "Due", "Sender given", "Sent at"]}

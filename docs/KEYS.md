@@ -41,3 +41,14 @@ select count(*) from public.ticket_answers where key_id = 'k20261130';
 4. When the count is 0, delete `SENSITIVE_DATA_KEY_PREVIOUS`.
 
 Only two key slots exist. Do not rotate a second time until step 4 is done, or answers sealed by the oldest key become unreadable.
+
+## The staff proof key (STAFF_PROOF_KEY)
+
+Every staff request carries a proof that only our server can make (amendment A23). The proof is made with a secret key that must be identical in two places: your settings (`.env.local` on your computer, a hosting secret on the live site) and one row in the database table `server_secrets`. A sign-in token copied from a browser is useless for calling staff functions directly, because the copier does not have this key.
+
+1. Run `node scripts/generate-staff-proof-key.mjs`. It prints a line `STAFF_PROOF_KEY=...` and the SQL to run. Save a copy in your password manager.
+2. Put the line in `.env.local`, and later set it as a hosting secret with `npx wrangler secret put STAFF_PROOF_KEY`, pasting only the value.
+3. In the Supabase SQL editor run the SQL the script printed, with the same value. Never paste the key into chat.
+4. Restart the app. If staff pages keep sending you back to the sign-in, the terminal says whether the key is missing or different.
+
+To change it later, generate a new key, update the database row and the setting at the same moment, and restart. Staff are signed out once. There is no previous-key slot, so there is a short period during a change when staff requests are refused.

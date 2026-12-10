@@ -18,6 +18,7 @@ Personal data collected: name, email, optionally phone number, uploaded document
 8. What is the breach notification process and timeline?
 9. Some customers may be under 18 (for example school candidates). What changes?
 10. The free hosting plan has no automatic backups; the paid plan keeps seven days. What must the notice say about backups?
+11. A customer who asks for a refund of an underpayment gives us a bank account number, account name and bank. We encrypt it, show it only to an admin with a recorded reason, and delete it when the refund is paid or the request is purged. Is that adequate for financial account details, and does it change the notice we must show before the form?
 
 ## Accountant: questions
 1. Business registration and tax treatment of service income received by bank transfer.
@@ -25,6 +26,7 @@ Personal data collected: name, email, optionally phone number, uploaded document
 3. Is a dedicated business account required for receipts?
 4. Treatment of refunds, and of costs billed in US dollars while prices are in naira.
 5. Any VAT or small-company thresholds that affect how prices are displayed.
+6. A customer may pay less than the amount due and then do nothing. After three days we close the request and delete their personal data, but we keep the amount received and the bank credit (with the sender name the bank shows) as part of the minimal business record. How long may we hold that money, how should we treat it in the accounts, and how should we verify a later claim for it? A customer who asks for a refund gets it to the account they give us.
 
 ## Consumer pricing: question for the adviser
 The site shows an old price struck through beside a lower offer price, but only during a labelled promotion with an end date, and the old price is the genuine standard price. Do Nigerian consumer-protection rules restrict reference-price comparisons, and what evidence of the standard price should we keep?

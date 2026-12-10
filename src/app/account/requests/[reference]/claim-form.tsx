@@ -4,12 +4,14 @@ import { useActionState } from "react";
 import { getMessages } from "@/lib/i18n";
 import { claimPaymentAction, type ClaimState } from "./actions";
 
-type Props = { reference: string; defaults: { senderName: string; amount: string; transferredAt: string }; updating: boolean };
+type Props = { reference: string; defaults: { senderName: string; amount: string; transferredAt: string }; updating: boolean; topUp?: boolean };
 
 const initial: ClaimState = { status: "idle" };
 
-export function ClaimForm({ reference, defaults, updating }: Props) {
+export function ClaimForm({ reference, defaults, updating, topUp = false }: Props) {
   const m = getMessages().services.request.claim;
+  // On an underpayment the same form tells us about the difference, so only these labels change.
+  const settle = getMessages().services.request.settle;
   const [state, formAction, pending] = useActionState(claimPaymentAction, initial);
   const fieldErrors = state.status === "invalid" ? state.errors : {};
   const field = "mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5";
@@ -28,7 +30,7 @@ export function ClaimForm({ reference, defaults, updating }: Props) {
       </div>
 
       <div>
-        <label htmlFor="amount" className="block text-sm font-medium">{m.amountLabel}</label>
+        <label htmlFor="amount" className="block text-sm font-medium">{topUp ? settle.topUpAmountLabel : m.amountLabel}</label>
         <input id="amount" name="amount" type="text" inputMode="decimal" autoComplete="off" defaultValue={defaults.amount} className={field}
           aria-invalid={Boolean(error("amount"))} aria-describedby="amount-error" />
         {error("amount") && <p id="amount-error" role="alert" className="mt-1 text-sm text-ink">{error("amount")}</p>}
@@ -46,7 +48,7 @@ export function ClaimForm({ reference, defaults, updating }: Props) {
       {state.status === "ok" && <p role="status" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.saved}</p>}
 
       <button type="submit" disabled={pending} className="rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90 disabled:opacity-60">
-        {pending ? m.saving : updating ? m.update : m.submit}
+        {pending ? m.saving : topUp ? (updating ? settle.topUpUpdate : settle.topUpSubmit) : updating ? m.update : m.submit}
       </button>
     </form>
   );

@@ -16,12 +16,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { turnaroundDue } from "@/lib/workflow/definition";
 import { ClaimForm } from "./claim-form";
 import { ConfirmForm, RemoveButton, RevisionForm, UploadForm } from "./files-forms";
+import { RefundForm, WithdrawButton } from "./settlement-forms";
 
 export const metadata: Metadata = { title: "Your request", robots: { index: false } };
 type Params = Promise<{ reference: string }>;
 
 type Payment = {
-  reference: string; amount_expected_minor: number; currency: string; status: string; expires_at: string | null; payment_method_id: string;
+  id: string; reference: string; amount_expected_minor: number; amount_received_minor: number | null; settle_by: string | null; topup_claimed_at: string | null; currency: string; status: string; expires_at: string | null; payment_method_id: string;
   amount_claimed_minor: number | null; claimed_paid_at: string | null; sender_name: string | null; confirmed_at: string | null;
 };
 type DocRow = { id: string; kind: string; field_key: string | null; original_filename: string | null; size_bytes: number | null; deleted_at: string | null };
@@ -38,7 +39,7 @@ async function RequestStatus({ params }: { params: Params }) {
   // Row-level security returns only this customer's own ticket, so a guessed reference shows nothing.
   const { data: ticket } = await supabase
     .from("tickets")
-    .select("id, reference, status, current_stage, is_test, created_at, summary, service_version_id, delivered_at, purge_due_at, purged_at, revisions_used, payments(reference, amount_expected_minor, currency, status, expires_at, payment_method_id, amount_claimed_minor, claimed_paid_at, sender_name, confirmed_at), price_lines(description, quantity, amount_minor, currency), documents(id, kind, field_key, original_filename, size_bytes, deleted_at)")
+    .select("id, reference, status, current_stage, is_test, created_at, summary, service_version_id, delivered_at, purge_due_at, purged_at, revisions_used, payments(id, reference, amount_expected_minor, amount_received_minor, settle_by, topup_claimed_at, currency, status, expires_at, payment_method_id, amount_claimed_minor, claimed_paid_at, sender_name, confirmed_at), price_lines(description, quantity, amount_minor, currency), documents(id, kind, field_key, original_filename, size_bytes, deleted_at)")
     .eq("reference", reference)
     .maybeSingle();
   if (!ticket) notFound();
@@ -76,10 +77,25 @@ async function RequestStatus({ params }: { params: Params }) {
   const d = getMessages().services.request.delivery;
   const f = getMessages().services.request.files;
 
+  // An underpayment can be settled two ways. Whether a refund is already asked for decides which screen is shown.
+  let refundOpen = false;
+  if (payment?.status === "underpaid") {
+    try {
+      const { data: refund } = await createAdminClient().from("refunds").select("status").eq("payment_id", payment.id).in("status", ["requested", "approved"]).maybeSingle();
+      refundOpen = Boolean(refund);
+    } catch {
+      console.error("request page: could not read the refund state");
+    }
+  }
+  const received = Number(payment?.amount_received_minor ?? 0);
+  const shortfall = payment ? Math.max(0, Number(payment.amount_expected_minor) - received) : 0;
+  const topUpOpen = payment?.status === "underpaid" && !refundOpen;
+  const s = getMessages().services.request.settle;
+
   // Bank details are readable only by the server layer. They are shown for this customer's own unpaid request, and only when complete.
   let bank = null;
   const awaitingMoney = payment?.status === "pending" || payment?.status === "awaiting_confirmation";
-  if (payment && awaitingMoney) {
+  if (payment && (awaitingMoney || topUpOpen)) {
     const { data: method } = await createAdminClient().from("payment_methods").select("active, config").eq("id", payment.payment_method_id).maybeSingle();
     bank = method?.active ? bankDetailsFromConfig(method.config) : null;
   }
@@ -103,11 +119,20 @@ async function RequestStatus({ params }: { params: Params }) {
         </section>
       )}
 
-      {payment && awaitingMoney && (
+      {payment && payment.status === "underpaid" && (
+        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.heading}</h2>
+          <p className="mt-2 text-sm">{fill(s.summary, { received: formatMinor(received, payment.currency), due: formatMinor(Number(payment.amount_expected_minor), payment.currency), shortfall: formatMinor(shortfall, payment.currency) })}</p>
+          {topUpOpen && payment.settle_by && <p className="mt-2 text-sm text-muted">{fill(s.chooseBy, { date: formatLagos(payment.settle_by) })}</p>}
+        </section>
+      )}
+
+      {payment && (awaitingMoney || topUpOpen) && (
         <section className="mt-8 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.payHeading}</h2>
+          <h2 className="text-lg font-semibold">{topUpOpen ? s.topUpHeading : m.payHeading}</h2>
+          {topUpOpen && <p className="mt-2 text-sm text-muted">{fill(s.topUpIntro, { shortfall: formatMinor(shortfall, payment.currency) })}</p>}
           <dl className="mt-4 space-y-3 text-sm">
-            <div><dt className="text-muted">{m.payAmount}</dt><dd className="text-xl font-semibold">{formatMinor(Number(payment.amount_expected_minor), payment.currency)}</dd></div>
+            <div><dt className="text-muted">{m.payAmount}</dt><dd className="text-xl font-semibold">{formatMinor(topUpOpen ? shortfall : Number(payment.amount_expected_minor), payment.currency)}</dd></div>
             <div><dt className="text-muted">{m.payReference}</dt><dd className="font-mono text-base">{payment.reference}</dd><dd className="mt-1 text-muted">{m.payReferenceHelp}</dd></div>
             {payment.expires_at && payment.status === "pending" && <div><dt className="text-muted">{m.payBy}</dt><dd>{formatLagos(payment.expires_at)}</dd></div>}
             {bank && (
@@ -149,18 +174,62 @@ async function RequestStatus({ params }: { params: Params }) {
         </section>
       )}
 
+      {payment && topUpOpen && !payment.topup_claimed_at && (
+        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{m.claim.heading}</h2>
+          <p className="mt-2 text-sm text-muted">{m.claim.intro}</p>
+          <ClaimForm reference={ticket.reference} updating={false} topUp defaults={{ senderName: "", amount: minorToNairaInput(shortfall), transferredAt: "" }} />
+        </section>
+      )}
+
+      {payment && topUpOpen && payment.topup_claimed_at && (
+        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.topUpAwaitingHeading}</h2>
+          <p className="mt-2 text-sm text-muted">{s.topUpAwaitingBody}</p>
+          <h3 className="mt-5 text-base font-semibold">{m.claim.sentHeading}</h3>
+          <p className="mt-1 text-sm text-muted">{m.claim.sentNote}</p>
+          <ClaimForm
+            reference={ticket.reference}
+            updating
+            topUp
+            defaults={{
+              senderName: payment.sender_name ?? "",
+              amount: payment.amount_claimed_minor ? minorToNairaInput(Number(payment.amount_claimed_minor)) : "",
+              transferredAt: payment.claimed_paid_at ? toLagosInput(payment.claimed_paid_at) : "",
+            }}
+          />
+        </section>
+      )}
+
+      {payment && topUpOpen && (
+        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.refundHeading}</h2>
+          <p className="mt-2 text-sm text-muted">{fill(s.refundIntro, { received: formatMinor(received, payment.currency) })}</p>
+          <RefundForm reference={ticket.reference} />
+        </section>
+      )}
+
+      {payment && payment.status === "underpaid" && refundOpen && (
+        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.requestedHeading}</h2>
+          <p className="mt-2 text-sm">{fill(s.requestedBody, { amount: formatMinor(received, payment.currency) })}</p>
+          <p className="mt-2 text-sm text-muted">{s.changedMind}</p>
+          <WithdrawButton reference={ticket.reference} />
+        </section>
+      )}
+
+      {payment && payment.status === "refunded" && (
+        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.refundedHeading}</h2>
+          <p className="mt-2 text-sm">{fill(s.refundedBody, { amount: formatMinor(received, payment.currency) })}</p>
+        </section>
+      )}
+
       {payment && (payment.status === "paid" || payment.status === "overpaid") && (
         <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
           <h2 className="text-lg font-semibold">{m.claim.paidHeading}</h2>
           <p className="mt-2 text-sm">{m.claim.paidBody}</p>
           {payment.status === "overpaid" && <p className="mt-2 text-sm text-muted">{m.claim.overpaidBody}</p>}
-        </section>
-      )}
-
-      {payment && payment.status === "underpaid" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.underpaidHeading}</h2>
-          <p className="mt-2 text-sm">{m.claim.underpaidBody}</p>
         </section>
       )}
 

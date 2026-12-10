@@ -40,3 +40,18 @@ export function parseReopenForm(raw: Record<string, unknown>): FormResult<{ paym
   if (reason.length < 5 || reason.length > 300) return { ok: false, message: "Give a reason of 5 to 300 characters." };
   return { ok: true, value: { paymentId, reason } };
 }
+
+/** The refund payout form: which refund, and the bank reference of the transfer that paid it. The database repeats the checks. */
+export function parseRefundPaidForm(raw: Record<string, unknown>): FormResult<{ refundId: string; bankReference: string }> {
+  const refundId = str(raw.refundId);
+  const bankReference = clean(raw.bankReference);
+  if (!UUID.test(refundId)) return { ok: false, message: "That refund could not be identified. Reload the page." };
+  if (bankReference.length < 3 || bankReference.length > 80) return { ok: false, message: "Enter the bank reference or session ID of the refund transfer (3 to 80 characters)." };
+  return { ok: true, value: { refundId, bankReference } };
+}
+
+export function parseRefundIdForm(raw: Record<string, unknown>): FormResult<{ refundId: string }> {
+  const refundId = str(raw.refundId);
+  if (!UUID.test(refundId)) return { ok: false, message: "That refund could not be identified. Reload the page." };
+  return { ok: true, value: { refundId } };
+}

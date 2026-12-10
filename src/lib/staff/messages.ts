@@ -14,6 +14,20 @@ const MESSAGES: Record<string, string> = {
   "confirm_payment.currency_mismatch": "The credit and the payment are in different currencies.",
   "confirm_payment.credit_already_used": "That credit already confirmed another payment. One credit can match one payment.",
   "confirm_payment.credit_before_request": "That credit arrived before this request was made, so it cannot be for this request.",
+  "confirm_topup.payment_not_found": "That payment was not found, or its ticket has been purged.",
+  "confirm_topup.not_your_ticket": "This ticket is assigned to another operator. Ask an admin to confirm it.",
+  "confirm_topup.not_underpaid": "This payment is not underpaid any more. Reload the page.",
+  "confirm_topup.refund_pending": "The customer has asked for a refund instead. They must withdraw that request before a top-up can be confirmed.",
+  "confirm_topup.credit_not_found": "That bank credit was not found. Reload the page.",
+  "confirm_topup.currency_mismatch": "The credit and the payment are in different currencies.",
+  "confirm_topup.credit_already_used": "That credit already backs another payment or top-up. One credit can be used once.",
+  "confirm_topup.credit_before_request": "That credit arrived before this request was made, so it cannot be for this request.",
+  "refunds.not_allowed": "Only an admin signed in with two-step verification can do this.",
+  "refunds.refund_not_found": "That refund was not found, it is already settled, or its request has been purged.",
+  "refunds.not_open": "That refund has already been settled. Reload the page.",
+  "refunds.invalid_bank_reference": "Enter the bank reference or session ID of the refund transfer (3 to 80 characters).",
+  "refunds.details_unavailable": "The customer's account details are no longer available, so this refund cannot be paid from here. Ask the customer for them again.",
+  "refunds.details_unreadable": "The details could not be opened. Check that the encryption key is set, then try again.",
   "reopen_payment.invalid_reason": "Give a reason of 5 to 300 characters.",
   "reopen_payment.payment_not_found": "That payment was not found, or its ticket has been purged.",
   "reopen_payment.not_your_ticket": "This ticket is assigned to another operator. Ask an admin to reopen it.",
@@ -45,7 +59,7 @@ const GENERIC = "That did not work. Reload the page and try again. If it keeps f
 
 /** The `function.reason` key for a database error message such as "confirm_payment: credit_already_used", or null. */
 export function staffErrorKey(message: string): string | null {
-  const m = /^(?:.*?\b)?(payments|record_bank_credit|confirm_payment|reopen_payment|reconciliation|workflow): ([a-z_]+)/.exec(message);
+  const m = /^(?:.*?\b)?(payments|record_bank_credit|confirm_payment|confirm_topup|reopen_payment|reconciliation|refunds|workflow): ([a-z_]+)/.exec(message);
   const key = m ? `${m[1]}.${m[2]}` : null;
   return key && key in MESSAGES ? key : null;
 }

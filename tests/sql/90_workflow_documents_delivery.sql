@@ -5,20 +5,30 @@ begin;
 create schema t;
 create function t.id(n text) returns uuid language sql immutable as $$ select md5(n)::uuid $$;
 create function t.claims(uid uuid, aal text) returns text language sql as
-  $$ select json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text $$;
+  $$ select json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal, 'session_id', uid)::text $$;
 
 -- Runs a statement as a database role with a given sign-in and assurance level. Returns 'ok' or the error message.
+-- The proof the server would send for a session (here the session id is the sign-in id), for the five-minute bucket
+-- p_back buckets ago. The key is the test key that the fixtures put in server_secrets.
+create function t.proof(p_session uuid, p_back int) returns text language plpgsql as $$
+begin
+  return encode(extensions.hmac(p_session::text || ':' || (floor(extract(epoch from now()) / 300)::bigint - p_back),
+                                'test-staff-proof-key-0123456789abcdef', 'sha256'), 'hex');
+end $$;
 create function t.call(r text, uid uuid, aal text, q text) returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', case when uid is null then '' else t.claims(uid, aal) end, true);
+  perform set_config('request.headers', case when uid is null then '' else json_build_object('x-staff-proof', t.proof(uid, 0))::text end, true);
   if r is not null then execute format('set local role %I', r); end if;
   execute q;
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return 'ok';
 exception when others then
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return sqlerrm;
 end $$;
 -- Runs a query that returns one value and gives it back as text (or 'ERROR: ' and the message).
@@ -26,14 +36,17 @@ create function t.val(r text, uid uuid, aal text, q text) returns text language 
 declare v text;
 begin
   perform set_config('request.jwt.claims', case when uid is null then '' else t.claims(uid, aal) end, true);
+  perform set_config('request.headers', case when uid is null then '' else json_build_object('x-staff-proof', t.proof(uid, 0))::text end, true);
   if r is not null then execute format('set local role %I', r); end if;
   execute 'select (' || q || ')::text' into v;
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return v;
 exception when others then
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return 'ERROR: ' || sqlerrm;
 end $$;
 -- A storage path for a ticket, in the shape the functions require.
@@ -55,6 +68,9 @@ insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   (t.id('uRev'),   'rev@staff.test',   now(), '{"provider":"google"}'),
   (t.id('uA'),     'a@cust.test',      now(), '{"provider":"google"}'),
   (t.id('uB'),     'b@cust.test',      now(), '{"provider":"google"}');
+-- A live staff session for every staff member. In these tests the session id is the sign-in id.
+insert into public.staff_sessions (session_id, staff_id) select s.auth_user_id, s.id from public.staff_users s where s.auth_user_id is not null;
+insert into public.server_secrets (name, value) values ('staff_proof_key', 'test-staff-proof-key-0123456789abcdef') on conflict (name) do update set value = excluded.value;
 create function pg_temp.cust(n text) returns uuid language sql as
   $$ select customer_id from public.customer_identities where auth_user_id = t.id(n) $$;
 update public.customers set email = 'a@cust.test', email_verified_at = now() where id = pg_temp.cust('uA');

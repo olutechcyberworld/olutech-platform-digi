@@ -25,19 +25,17 @@ Menu names in the Supabase, Google, Resend and Cloudflare dashboards change from
 
 ## Part 1. Apply the patches
 
-Patches 0005 to 0008 are already in your repository. Three more follow. Save them in the project folder and apply them in this order. If you have already applied the first two, apply only the third.
+Patches 0005 to 0011 are already in your repository. One more follows. Save it in the project folder and apply it:
 
 ```
-git apply 0008a-fix-service-version-embed.patch
-git apply 0009-payments-and-staff-access.patch
-git apply 0010-workflow-documents-delivery.patch
+git apply 0011a-staff-session-limits.patch
 ```
 
-Before you start, run `git status`. If `src/lib/requests/supabase-db.ts` is listed as modified because of your hand edit for the "Could not load the service version" error, undo it first with `git checkout -- src/lib/requests/supabase-db.ts`, because patch 0008a makes that change for you. If you have already committed your hand edit, do not force anything: tell me, and I will rebuild the patches on top of your commit.
+Before you start, run `git status` and make sure your working copy is clean. If you ever rebuild from an older commit, the order of all patches is in `docs/CHANGELOG.md`.
 
 If a patch is refused, stop and send me the message. Do not force it.
 
-Then run `npm install` and `npm run check`. Expect it to end without errors and report 233 passing tests.
+Then run `npm install` and `npm run check`. Expect it to end without errors and report 298 passing tests.
 
 Commit the result (`git add -A`, then `git commit`). Before you commit, run `git status` and confirm that no file whose name starts with `.env` is listed. The `supabase/ops` folder stays on your computer on purpose.
 
@@ -48,16 +46,24 @@ You apply every database change by hand in the Supabase SQL editor (decision A9)
 1. `supabase/migrations/20261205000100_payments_and_staff_access.sql` (patch 0009, skip it if you ran it already)
 2. `supabase/migrations/20261206000100_workflow_documents_delivery.sql` (patch 0010)
 3. `supabase/migrations/20261206000200_cv_workflow.sql` (patch 0010)
+4. `supabase/migrations/20261207000100_underpayment_settlement.sql` (patch 0011)
+5. `supabase/migrations/20261208000100_staff_session_limits.sql` (patch 0011a)
 
 Each file is safe to run twice, so if you are unsure whether one ran, run it again.
 
-Check 1: run `select filename from public.applied_migrations order by filename;`. It should list thirteen files, ending with `20261206000100_workflow_documents_delivery.sql` and `20261206000200_cv_workflow.sql`.
+Right after file 5, do step 3f in Part 3 at once (the staff proof key). Until the key is in place, nobody can use the staff area, including you.
+
+Check 1: run `select filename from public.applied_migrations order by filename;`. It should list fifteen files, ending with `20261206000200_cv_workflow.sql`, `20261207000100_underpayment_settlement.sql` and `20261208000100_staff_session_limits.sql`.
 
 Check 2: run `select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('register_upload','remove_upload','staff_work_queue','staff_ticket_detail','register_deliverable','remove_deliverable','authorize_file_download','begin_delivery','finish_delivery','request_revision','confirm_delivery','staff_deletion_tasks','attest_deletion','revisions_allowed','require_operator') order by 1;`. It should return fifteen names.
 
 Check 3: run `select id, public, file_size_limit from storage.buckets where id = 'ticket-files';`. It should return one row with `public` false and a file size limit of 20971520. If it returns nothing, the storage part of the file did not run: tell me, and send the exact error.
 
 Check 4: run `select jsonb_array_length(workflow -> 'stages') from public.service_versions sv join public.services s on s.id = sv.service_id where s.slug = 'cv-writing';`. It should return 5.
+
+Check 6 (patch 0011a): run `select key, value from public.app_settings where key in ('staff_idle_minutes','staff_session_hours') order by key;`. It should return `staff_idle_minutes` 10 and `staff_session_hours` 4. Then run `select count(*) from public.staff_sessions;`, which should return 0, because nobody has signed in since. Then run `select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('start_staff_session','touch_staff_session','end_staff_session','staff_session_live','staff_session_limits','staff_proof_ok','current_session_id') order by 1;`. It should return seven names. After step 3f, run `select name, length(value) as key_length from public.server_secrets;`. It should return one row, `staff_proof_key`, with a length of 43. Never select the value itself. After this check every staff member is signed out of the staff area once, which is expected.
+
+Check 5 (patch 0011): run `select key, value from public.app_settings where key in ('underpaid_settle_days','refund_purge_hours') order by key;`. It should return `refund_purge_hours` 24 and `underpaid_settle_days` 3. Then run `select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('confirm_topup','request_refund','withdraw_refund_request','staff_refund_queue','refund_for_payout','read_refund_details','record_refund_paid','require_finance_admin') order by 1;`. It should return eight names. Last, run `select count(*) from public.payment_topups;`, which should return 0.
 
 ## Part 3. Get and place the keys
 
@@ -104,6 +110,17 @@ where code = 'bank_transfer';
 
 The account number must be exactly ten digits. Do not run this while you are only testing, because it switches real requests on.
 
+### 3f. The staff proof key (do this right after running the patch 0011a database file)
+
+Staff requests carry a proof that only your server can make, so that a sign-in token copied from a browser cannot call staff functions directly. The proof needs one secret key, kept in two places that must hold exactly the same value. Full notes are in `docs/KEYS.md`.
+
+1. In the project folder run `node scripts/generate-staff-proof-key.mjs`. It prints a line such as `STAFF_PROOF_KEY=...` and the SQL to run. Save a copy of the key in your password manager.
+2. Put that line in `.env.local`, then stop and restart `npm run dev`.
+3. In the Supabase SQL editor run the SQL the script printed, with your key in place of the words KEY HERE. Do not paste the key anywhere else, and never into chat.
+4. Run Check 6 again for the key length, then sign in to the staff area. If you are sent back to the sign-in straight after entering a correct code, read the terminal: it says whether the key is missing or different.
+
+When you deploy, the same key is set as a hosting secret (Part 5 will list it).
+
 ## Part 4. Run it on your computer and test a request
 
 1. Run `npm run dev` and open http://localhost:3000.
@@ -133,7 +150,7 @@ You need two sign-ins at once: your customer test account in your normal browser
 7. Under the request, choose that credit and press Confirm payment. The banner should say the payment is confirmed. In the customer window reload the request page: it should say Payment confirmed. In the Table Editor the ticket should be `in_progress` with stage `paid`, and the payment `paid`.
 8. Start a second test request and press I have paid. As staff, record a credit that is smaller than the amount due, and confirm the payment against it. The banner should say underpaid, the customer page should say the payment was less than the amount due, and the ticket should still be `awaiting_payment`.
 9. Open Reconciliation. Today's range should list both payments under Confirmed, with the credit behind each. The total at the top counts real payments only, so test payments are listed but not added up.
-10. Test reopening. Expiry by the clock is built in patch 0011, so for now simulate it for one test request that has not been paid. In the SQL editor run both lines, with your own references from the Payments page:
+10. Test reopening. Expiry by the clock is built in patch 0012, so for now simulate it for one test request that has not been paid. In the SQL editor run both lines, with your own references from the Payments page:
     `update public.payments set status = 'expired' where reference = 'PAY-XXXXXXXX';`
     `update public.tickets set status = 'expired', close_reason = 'unpaid_expiry' where reference = 'DH-XXXXX';`
     Reload Payments. The request appears under Expired, can be reopened. Enter a reason and press Reopen payment. It should return to pending, and the audit log should hold the reason.
@@ -168,6 +185,58 @@ Use the same two windows as in Part 4b: your customer test account in your norma
 If a step fails, send me the exact words of the error, which step you were on, and the text printed in the terminal.
 
 Sending real email needs Resend: its sending domain must be verified before it will send to anyone except the account owner. Leave that until Part 5, when you set up deployment.
+
+## Part 4d. Test an underpayment: top-up and refund
+
+Use the same two windows: your customer test account in your normal window and your admin staff account in the private window. You need three fresh test requests that you have submitted but not yet paid. Use the same steps as Part 4b to claim a payment and record a credit. This time every credit you record is smaller than the amount due. Write down the amounts so you can check the totals.
+
+1. Request A. In the customer window press I have paid with the full amount. In the staff window open Payments, record a bank credit of about 60 percent of the amount due (for example BNK-TEST-A1), choose it under the request and press Confirm payment. The banner should say underpaid.
+2. Reload the customer page for request A. It should say Your payment was less than the amount due, show what we received, the amount due and the difference, and give a date three days ahead to choose. Below it you should see Pay the difference, a box to tell us you have paid, and Ask for a refund instead. The ticket must still be `awaiting_payment`.
+3. In the SQL editor run `select reference, status, amount_received_minor, settle_by from public.payments where status = 'underpaid';`. The settle_by of request A should be about three days from now.
+4. In the customer window under Pay the difference, enter a name, leave the amount (it is filled in with the difference), set a time a few minutes ago and press I have paid the difference. The page should say We are checking your top-up, with your details underneath and a way to correct them.
+5. In the staff window reload Payments. Request A is under Underpaid with Received so far, Still to pay, the settle-by date, and Customer says they paid the difference. Record a bank credit for the difference (BNK-TEST-A2), choose it under Confirm a top-up against its own bank credit and press Confirm top-up. The banner should say the payment is confirmed. In the customer window the request should now say Payment confirmed, and the ticket should be `in_progress` at stage `paid`.
+6. Try to use the same credit twice. Start request B, make it underpaid as in step 1, then try to confirm its top-up with the credit BNK-TEST-A2. It should not be offered, because it is already used.
+7. Part top-up. For request B record a credit of only a quarter of the difference and confirm it as a top-up. The banner should say the top-up is confirmed but the payment is still short. The customer page should show the larger amount received and a smaller difference.
+8. Open Reconciliation for today. Under Top-ups you should see the top-ups for A and B with their credits, and none of those credits should appear under Bank credits that match no payment.
+9. Refund. Make request C underpaid as in step 1. In the customer window press nothing under Pay the difference. Under Ask for a refund instead enter Bank: Test Bank, Account number: 0123456789 (use fake numbers only), Account name: Test Person, and press Ask for a refund. The page should change to Your refund is being arranged and offer Withdraw the refund request. The top-up boxes should be gone.
+10. In the SQL editor run `select status, amount_minor, length(details_ciphertext) as sealed_length, position('0123456789'::bytea in details_ciphertext) as found_plain from public.refunds;`. The request should show `requested`, a sealed length above zero, and `found_plain` 0. The account number must not appear in plain form anywhere in the database.
+11. Check that the audit log does not hold the account: `select action, detail from public.audit_log where action = 'request refund' order by id desc limit 1;`. The detail should hold only an amount and a currency.
+12. In the customer window press Withdraw the refund request. The page should show the top-up and refund choices again. Run the query from step 10 again: the row should now show `withdrawn` and a null sealed length. Then ask for the refund again with the same fake details.
+13. In the staff window reload Payments. The admin should see Refunds to pay with request C and the amount, but no account. Press Show the account to pay. The bank, number and name should appear with a note that the view was logged. If you have a second staff account that is only an operator, sign in as it and confirm that the section is absent and that request C says an admin pays the refund.
+14. Run `select occurred_at, actor_type, action, detail from public.audit_log where action = 'refund_details_read' order by id desc limit 3;`. You should see your view with the reason Paying a refund.
+15. Enter TRF-TEST-1 as the bank reference and press Record refund as paid. The banner should say the refund is recorded. In the customer window the request should say Your refund has been paid.
+16. Run `select status, bank_reference, details_ciphertext is null as wiped from public.refunds;` and `select status, close_reason, purge_due_at from public.tickets where status = 'closed' order by updated_at desc limit 1;`. The refund should be `paid` with the reference and `wiped` true, and the ticket should be closed as cancelled with a purge date about 24 hours ahead.
+17. Open Reconciliation. Under Refunds paid you should see the refund with TRF-TEST-1 and your name.
+18. Safeguards. As the customer, open http://localhost:3000/staff/payments: you should be sent to the staff sign-in. As an operator who is not an admin, the Refunds to pay section is absent.
+
+If a step fails, send me the exact words of the error, which step you were on, and the text printed in the terminal.
+
+Nothing yet closes an underpayment that nobody settles. That is the first job in patch 0012, which uses the settle-by date you saw in step 3.
+
+## Part 4e. Test the staff session limits
+
+You need your admin staff account and the SQL editor. Use a private window for the staff side, as before, and make sure step 3f (the staff proof key) is done. Do each step in order, and run the restore step at the end so the real limits are back.
+
+1. Restart the app (`npm run dev`). In the private window where you were signed in as admin before the patch, open http://localhost:3000/staff. You should land on the staff sign-in page with a message that the session had ended. This happens once, because sessions that started before the patch have no session row.
+2. Sign in again with Google and enter the authenticator code. You should reach the staff area. In the SQL editor run `select staff_id, started_at, last_seen_at from public.staff_sessions;`. There should be exactly one row. Run `select action, occurred_at from public.audit_log where action = 'staff session started' order by id desc limit 1;`. It should show your sign-in just now.
+3. Make the test quick. Run `update public.app_settings set value = '2'::jsonb where key = 'staff_idle_minutes';` (2 minutes is the shortest allowed). The popup then appears after one minute of inactivity and the sign-out comes after one and a half minutes.
+4. Keep working. Click around the staff pages for a few minutes, with gaps of under a minute. You should never see the popup, and run `select last_seen_at from public.staff_sessions;` a few times: it moves forward as you work.
+5. The question. Stop touching the page for one minute. A box should appear in the middle of the screen saying Are you still there? with a countdown from about 0:30 and two buttons. Moving the mouse must not dismiss it. Press I am still here. The box should go, and `last_seen_at` should move forward.
+6. No answer. Wait for the box again and do nothing. When the countdown reaches zero the page should take you to the staff sign-in with a message that you were signed out because the staff area was inactive. Run `select count(*) from public.staff_sessions;`. It should return 0. Open http://localhost:3000/staff: you should be sent to the sign-in, and signing in again should ask for Google and the authenticator code.
+7. The case you found. Sign in again. Close the browser tab without signing out and wait three minutes. Open a new tab and go to http://localhost:3000/staff. Before the patch this let you straight in. Now you should be sent to the sign-in page with the inactivity message, and no staff page should have opened. This is also what a copied token would meet.
+8. Manual sign-out. Sign in again, press Sign out, then run `select count(*) from public.staff_sessions;`. It should return 0 straight away.
+9. The total limit. Sign in again. Run `update public.app_settings set value = '1'::jsonb where key = 'staff_session_hours';` and then `update public.staff_sessions set started_at = now() - interval '61 minutes';`. Click any staff link. You should be sent to the sign-in with a message that staff sign-ins have a time limit, even though you were active.
+10. A wrong code. Sign in with Google, then enter a wrong code. It should be refused, and `select count(*) from public.staff_sessions;` should still return 0. Then enter the right code and reach the staff area.
+11. Two tabs. Open the staff area in two tabs. Work only in the first for a minute and a half. The second tab should not show the question or sign you out, because activity in any staff tab counts.
+12. The code check in place. Sign in again. Run `update public.app_settings set value = '1'::jsonb where key = 'staff_session_hours';` and then `update public.staff_sessions set started_at = now() - interval '56 minutes';`. Click around the page for about 15 seconds, because the page learns its new time limit when it reports activity. A box should then appear over the page asking for an authenticator code, with a countdown of a few minutes. Type half a form field on the page underneath first, if you like, to see that it stays. Enter a wrong code: it should say the code was not accepted and stay. Enter the right code: the box should go, the page underneath should be exactly as you left it, and `select started_at from public.staff_sessions;` should show a time just now. Then do it again and ignore the box until the countdown ends: you should be signed out with the time-limit message.
+14. One live session per person. Sign in as admin in the private window. In a different browser (or a second private window opened separately), sign in as the same admin, with the code. Go back to the first window and click any staff link. It should send you to the sign-in with a message that the session had ended. `select count(*) from public.staff_sessions;` should return 1.
+15. A wrong or missing proof key. In `.env.local` change the last character of `STAFF_PROOF_KEY`, restart the app, and sign in again with the code. You should be sent back to the sign-in, and the terminal should say that a staff request was refused because its proof was not accepted. Then set the key back, restart, and sign in: it should work again. This is the protection against someone who copies a sign-in token and calls the database directly: without the key, the staff functions refuse.
+16. Customers. In your normal window, open your customer account page. It should still work as before, with no popup and no new limit.
+17. Restore the real limits: `update public.app_settings set value = '10'::jsonb where key = 'staff_idle_minutes';` and `update public.app_settings set value = '4'::jsonb where key = 'staff_session_hours';`.
+
+Also confirm in the Supabase dashboard, under Authentication, that detection of reused refresh tokens is switched on (the wording may differ; look for refresh token rotation or reuse detection). I cannot see this setting from here. If it is off, switch it on and tell me.
+
+If a step fails, send me the exact words on the screen, the step number, and the text printed in the terminal. If you are shown the staff sign-in again straight after entering a correct code, read the terminal first: it says whether the proof key is missing or different. If it says neither, tell me at once and include the terminal text, because that would mean the session could not be started.
 
 ## Part 5. Later: deploy and go live
 

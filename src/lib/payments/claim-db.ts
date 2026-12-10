@@ -10,6 +10,7 @@ export const CLAIM_REJECT_CODES = [
   "invalid_time",
   "payment_not_found",
   "not_claimable",
+  "refund_pending",
 ] as const;
 export type ClaimRejectCode = (typeof CLAIM_REJECT_CODES)[number];
 

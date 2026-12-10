@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getMessages } from "@/lib/i18n";
+import { StaffIdleGuard } from "@/components/staff/idle-guard";
 
 /** Frame for the staff area: its own header, no customer navigation, never indexed. */
 export function StaffShell({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
@@ -24,6 +25,7 @@ export function StaffShell({ children, signedIn = false }: { children: ReactNode
           )}
         </div>
       </header>
+      {signedIn && <StaffIdleGuard />}
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-10">{children}</main>
     </div>
   );

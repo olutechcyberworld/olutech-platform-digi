@@ -5,19 +5,28 @@ begin;
 create schema t;
 create function t.id(n text) returns uuid language sql immutable as $$ select md5(n)::uuid $$;
 create function t.claims(uid uuid, aal text) returns text language sql as
-  $$ select json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal)::text $$;
+  $$ select json_build_object('sub', uid, 'role', 'authenticated', 'aal', aal, 'session_id', uid)::text $$;
 create function t.ok(cond boolean, msg text) returns void language plpgsql as
   $$ begin if cond is not true then raise exception 'FAIL: %', msg; end if; raise notice 'PASS %', msg; end $$;
 
 -- Rows returned by a query when run as a database role with a given sign-in (uid) and assurance level (aal1 or aal2).
+-- The proof the server would send for a session (here the session id is the sign-in id), for the five-minute bucket
+-- p_back buckets ago. The key is the test key that the fixtures put in server_secrets.
+create function t.proof(p_session uuid, p_back int) returns text language plpgsql as $$
+begin
+  return encode(extensions.hmac(p_session::text || ':' || (floor(extract(epoch from now()) / 300)::bigint - p_back),
+                                'test-staff-proof-key-0123456789abcdef', 'sha256'), 'hex');
+end $$;
 create function t.n(r text, uid uuid, aal text, q text) returns bigint language plpgsql as $$
 declare c bigint;
 begin
   perform set_config('request.jwt.claims', t.claims(uid, aal), true);
+  perform set_config('request.headers', case when uid is null then '' else json_build_object('x-staff-proof', t.proof(uid, 0))::text end, true);
   execute format('set local role %I', r);
   execute 'select count(*) from (' || q || ') x' into c;
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return c;
 end $$;
 -- Rows changed by a statement run as that role.
@@ -25,24 +34,29 @@ create function t.rows(r text, uid uuid, aal text, q text) returns bigint langua
 declare c bigint;
 begin
   perform set_config('request.jwt.claims', t.claims(uid, aal), true);
+  perform set_config('request.headers', case when uid is null then '' else json_build_object('x-staff-proof', t.proof(uid, 0))::text end, true);
   execute format('set local role %I', r);
   execute q;
   get diagnostics c = row_count;
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return c;
 end $$;
 -- The error code if the statement fails, otherwise null. The role is restored either way.
 create function t.fails(r text, uid uuid, aal text, q text) returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', t.claims(uid, aal), true);
+  perform set_config('request.headers', case when uid is null then '' else json_build_object('x-staff-proof', t.proof(uid, 0))::text end, true);
   execute format('set local role %I', r);
   execute q;
   reset role;
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return null;
 exception when others then
   perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.headers', '', true);
   return sqlstate;
 end $$;
 -- The error message if the statement fails (run as the current role), otherwise null.
@@ -65,6 +79,9 @@ insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   (t.id('uRev'),   'rev@staff.test',   now(), '{"provider":"google"}'),
   (t.id('uA'),     'a@cust.test',      now(), '{"provider":"google"}'),
   (t.id('uB'),     'b@cust.test',      now(), '{"provider":"google"}');
+-- A live staff session for every staff member. In these tests the session id is the sign-in id.
+insert into public.staff_sessions (session_id, staff_id) select s.auth_user_id, s.id from public.staff_users s where s.auth_user_id is not null;
+insert into public.server_secrets (name, value) values ('staff_proof_key', 'test-staff-proof-key-0123456789abcdef') on conflict (name) do update set value = excluded.value;
 
 insert into public.services (id, category_id, slug, service_class, status)
   select t.id('svc1'), id, 'fixture-cv', 'remote', 'active' from public.service_categories where slug = 'cvs-and-letters';

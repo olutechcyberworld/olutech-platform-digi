@@ -86,7 +86,7 @@ export async function removeUploadAction(_previous: DeliveryActionState, formDat
   const admin = createAdminClient();
   try {
     const path = await removeUpload(admin, { customerId: customer.id, documentId });
-    // The record is already gone, so a storage hiccup here leaves an orphan for the purge job (patch 0011) rather than an error for the customer.
+    // The record is already gone, so a storage hiccup here leaves an orphan for the purge job (patch 0012) rather than an error for the customer.
     await createSupabaseStorage(admin).remove([path]).catch(() => undefined);
   } catch (error) {
     return rejected(reasonOf(error));

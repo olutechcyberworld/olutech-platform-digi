@@ -31,7 +31,7 @@ async function Content() {
         <ul className="mt-3 space-y-1 text-sm">
           <li>{count("awaiting_confirmation")} waiting for you to confirm</li>
           <li>{count("pending")} not yet claimed by the customer</li>
-          <li>{count("underpaid")} underpaid</li>
+          <li>{count("underpaid")} underpaid{queue.some((r) => r.refund_status !== null) ? `, ${queue.filter((r) => r.refund_status !== null).length} asking for a refund` : ""}</li>
           <li>{count("expired")} expired and open to reopening</li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3 text-sm font-medium">

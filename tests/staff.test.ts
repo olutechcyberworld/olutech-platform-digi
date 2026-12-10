@@ -19,6 +19,7 @@ vi.mock("@/lib/staff/payments-db", async (importOriginal) => ({
 
 const UUID1 = "11111111-1111-4111-8111-111111111111";
 const UUID2 = "22222222-2222-4222-8222-222222222222";
+const LIVE = { live: true, reason: "live" } as const;
 const staffRow: StaffRow = { id: "s1", role: "operator", full_name: "Ada Staff", email: "ada@staff.test", active: true };
 
 describe("what a visitor to the staff area may see", () => {
@@ -29,7 +30,7 @@ describe("what a visitor to the staff area may see", () => {
     expect(decideStaffState({ ...base, staff: { ...staffRow, active: false } })).toEqual({ state: "not_staff" });
     expect(decideStaffState(base)).toEqual({ state: "needs_enrolment" });
     expect(decideStaffState({ ...base, verifiedTotpFactorIds: ["f1", "f2"] })).toEqual({ state: "needs_verification", factorId: "f1" });
-    expect(decideStaffState({ ...base, level: "aal2", verifiedTotpFactorIds: ["f1"] })).toEqual({
+    expect(decideStaffState({ ...base, level: "aal2", verifiedTotpFactorIds: ["f1"], session: LIVE })).toEqual({
       state: "ready", staff: { id: "s1", role: "operator", name: "Ada Staff", email: "ada@staff.test" },
     });
   });
@@ -40,22 +41,36 @@ describe("what a visitor to the staff area may see", () => {
       }
     }
   });
+  it("treats a verified code as not enough: the staff session must also be live", () => {
+    const base = { signedIn: true, staff: staffRow, level: "aal2" as const, verifiedTotpFactorIds: ["f1"] };
+    expect(decideStaffState({ ...base, session: { live: false, reason: "idle" } })).toEqual({ state: "session_ended", reason: "idle" });
+    expect(decideStaffState({ ...base, session: { live: false, reason: "limit" } })).toEqual({ state: "session_ended", reason: "limit" });
+    expect(decideStaffState({ ...base, session: { live: false, reason: "none" } })).toEqual({ state: "session_ended", reason: "none" });
+    // No answer from the database is never read as live.
+    expect(decideStaffState({ ...base })).toEqual({ state: "session_ended", reason: "none" });
+    expect(decideStaffState({ ...base, session: null })).toEqual({ state: "session_ended", reason: "none" });
+    // A session that is not live but claims reason "live" is still refused, whatever the reason says.
+    expect(decideStaffState({ ...base, session: { live: false, reason: "live" } })).toEqual({ state: "session_ended", reason: "none" });
+  });
   it("falls back to the email when a staff member has no name", () => {
-    const r = decideStaffState({ signedIn: true, staff: { ...staffRow, full_name: "  " }, level: "aal2", verifiedTotpFactorIds: [] });
+    const r = decideStaffState({ signedIn: true, staff: { ...staffRow, full_name: "  " }, level: "aal2", verifiedTotpFactorIds: [], session: LIVE });
     expect(r).toMatchObject({ state: "ready", staff: { name: "ada@staff.test" } });
   });
 });
 
 describe("the contract between the database functions and the screens", () => {
-  const sql = readFileSync("supabase/migrations/20261205000100_payments_and_staff_access.sql", "utf8");
+  // Later migrations replace some of these functions, so the codes come from every migration that raises them.
+  const sql = ["20261205000100_payments_and_staff_access.sql", "20261207000100_underpayment_settlement.sql"]
+    .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
+    .join("\n");
   const raised = [...sql.matchAll(/raise exception '([a-z_]+): ([a-z_]+)'/g)].map((m) => ({ fn: m[1], reason: m[2] }));
   it("finds codes for every function in the migration, so a renamed prefix cannot empty this check", () => {
     expect([...new Set(raised.map((r) => r.fn))].sort()).toEqual(
-      ["claim_payment", "confirm_payment", "payments", "reconciliation", "record_bank_credit", "reopen_payment"],
+      ["claim_payment", "confirm_payment", "confirm_topup", "payments", "reconciliation", "record_bank_credit", "refund_request", "refunds", "reopen_payment"],
     );
   });
   it("gives every staff-side code a plain message, so a refusal is never shown as the generic one", () => {
-    const staffSide = raised.filter((r) => r.fn !== "claim_payment");
+    const staffSide = raised.filter((r) => r.fn !== "claim_payment" && r.fn !== "refund_request");
     for (const r of staffSide) {
       const key = staffErrorKey(`${r.fn}: ${r.reason}`);
       expect(key, `${r.fn}: ${r.reason}`).toBe(`${r.fn}.${r.reason}`);
@@ -115,6 +130,7 @@ describe("the staff database wrappers", () => {
     payment_id: UUID1, payment_reference: "PAY-ABCD2345", ticket_reference: "DH-7K4M2", is_test: false, status: "awaiting_confirmation", currency: "NGN",
     amount_expected_minor: 500000, amount_claimed_minor: 500000, sender_name: "Ada Obi", claimed_paid_at: "2026-12-05T10:00:00Z", created_at: "2026-12-05T09:00:00Z",
     expires_at: "2026-12-08T09:00:00Z", assignee_id: null,
+    amount_received_minor: null, settle_by: null, topup_claimed_at: null, refund_status: null, settle_passed: false,
   };
   it("reads the queue, credits and reconciliation, and refuses a row of the wrong shape", async () => {
     const { loadQueue: lq, loadUnmatchedCredits: lc, loadReconciliation: lr } = await real();

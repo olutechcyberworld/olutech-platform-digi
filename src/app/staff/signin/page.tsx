@@ -6,10 +6,16 @@ import { getSessionUser } from "@/lib/auth/session";
 import { StaffSignInButton } from "./staff-signin-button";
 
 export const metadata: Metadata = { title: "Staff sign in", robots: { index: false } };
-type SearchParams = Promise<{ error?: string }>;
+type SearchParams = Promise<{ error?: string; ended?: string }>;
+
+const ENDED: Record<string, string> = {
+  idle: "You were signed out because the staff area was left inactive for too long. Sign in again to continue.",
+  limit: "You were signed out because staff sign-ins have a time limit. Sign in again to continue.",
+  none: "Your staff session had ended, so you were signed out. Sign in again to continue.",
+};
 
 async function Content({ searchParams }: { searchParams: SearchParams }) {
-  const { error } = await searchParams;
+  const { error, ended } = await searchParams;
   const { user } = await getSessionUser();
 
   if (user && error === "not_staff") {
@@ -25,7 +31,12 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
     );
   }
   if (user) redirect("/staff");
-  return <StaffSignInButton />;
+  return (
+    <>
+      {ended && ENDED[ended] && <p role="status" className="mb-4 max-w-md rounded-md border border-line bg-surface px-4 py-3 text-sm">{ENDED[ended]}</p>}
+      <StaffSignInButton />
+    </>
+  );
 }
 
 export default function StaffSignInPage({ searchParams }: { searchParams: SearchParams }) {

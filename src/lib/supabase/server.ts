@@ -3,10 +3,12 @@ import { cookies } from "next/headers";
 import { getPublicEnv } from "@/lib/env/public";
 
 /** For server components and server actions. Create a new client for every request. */
-export async function createClient() {
+export async function createClient(options?: { headers?: Record<string, string> }) {
   const env = getPublicEnv();
   const cookieStore = await cookies();
   return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    // Extra headers go with every request this client makes (used for the staff proof).
+    ...(options?.headers ? { global: { headers: options.headers } } : {}),
     cookies: {
       getAll() {
         return cookieStore.getAll();
