@@ -19,6 +19,9 @@ Personal data collected: name, email, optionally phone number, uploaded document
 9. Some customers may be under 18 (for example school candidates). What changes?
 10. The free hosting plan has no automatic backups; the paid plan keeps seven days. What must the notice say about backups?
 11. A customer who asks for a refund of an underpayment gives us a bank account number, account name and bank. We encrypt it, show it only to an admin with a recorded reason, and delete it when the refund is paid or the request is purged. Is that adequate for financial account details, and does it change the notice we must show before the form?
+12. Scheduled emails. Two days before and one day before deletion, and once after it, we email the customer a short notice with the request reference and the date, and no name or document title. Does sending the after-deletion notice, which confirms that a deletion happened, raise any data protection concern? We keep a row with no personal data (the request, the kind of notice, a date) to send it. The wording is a draft in `src/lib/jobs/reminder-email.ts`.
+13. An unpaid or unsettled request is closed and its personal data deleted about a day after it expires (the day lets us reopen it if the customer pays late). Is that a proportionate period, and should the customer be told by email?
+14. We log each run of the scheduled jobs (counts only, kept 45 days). Does that need to appear in the notice?
 
 ## Accountant: questions
 1. Business registration and tax treatment of service income received by bank transfer.

@@ -34,6 +34,13 @@ describe("secret leak check", () => {
     expect(run({ "a.js": SUPABASE }, { SUPABASE_SECRET_KEY: SUPABASE }).status).toBe(1);
     expect(run({ "a.js": "re_0123456789abcdefghij" }, { SUPABASE_SECRET_KEY: SUPABASE, RESEND_API_KEY: "re_0123456789abcdefghij" }).status).toBe(1);
   });
+  it("fails for the jobs secret too, naming it without printing it", () => {
+    const jobs = "jobs_0123456789abcdefghijklmnopqrstuvwxyz";
+    const r = run({ "worker.js": `fetch("x",{headers:{Authorization:"Bearer ${jobs}"}})` }, { SUPABASE_SECRET_KEY: SUPABASE, JOBS_SECRET: jobs });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("JOBS_SECRET");
+    expect(r.stderr).not.toContain(jobs);
+  });
   it("still refuses to run without the Supabase secret", () => {
     expect(run({}, {}).status).toBe(2);
   });

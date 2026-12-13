@@ -1,11 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "olutech-digitalhub",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "compatibility_date": "2026-08-26",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // Scheduled jobs (patch 0012). Times are UTC. These two lines must match src/lib/jobs/schedule.ts exactly; a test checks.
+  // The free plan allows five cron triggers for the whole account, and this uses two.
+  "triggers": { "crons": ["0 * * * *", "30 2 * * *"] }
 
   // After the first deploy, attach the site address in the Cloudflare dashboard (docs/SETUP.md, section 9).
   // To manage it from this file instead, add:

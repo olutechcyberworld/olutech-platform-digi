@@ -53,6 +53,8 @@ Your project reference is the part of the Project URL before `.supabase.co`. Nev
 Needs a domain you own, an SMTP provider with that domain authenticated, custom SMTP set in Supabase, the email template changed so its link reads `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`, link click-tracking switched off at the provider, then `NEXT_PUBLIC_ENABLE_EMAIL_LINK=true`. Until then Google is the only sign-in.
 
 ## 9. Deploy to Cloudflare (Workers)
+*Since patch 0012 the exact deployment steps are in `docs/START-HERE.md`, Part 5, which wins over this section. The worker's entry is now `custom-worker.ts`, and the site has two scheduled triggers.*
+
 The assumed address is https://digitalhub.olutechworld.com, a subdomain, so the root olutechworld.com stays free for the parent brand and later services. Change it if you prefer another.
 1. In the repository folder run `npm install` (patch 2 adds the Cloudflare tools), then `npx wrangler login`.
 2. Create `.env.production.local` (never committed) with the production values: `NEXT_PUBLIC_SITE_URL=https://digitalhub.olutechworld.com`, the same Supabase URL and publishable key as `.env.local`, and `NEXT_PUBLIC_ENABLE_EMAIL_LINK=false`. These values are baked in when the site is built, so changing one needs a new build and deploy. `npm run dev` keeps using `.env.local`.

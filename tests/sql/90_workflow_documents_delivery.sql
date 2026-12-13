@@ -61,6 +61,11 @@ insert into public.staff_users (id, email, full_name, role) values
   (t.id('sOp1'),   'op1@staff.test',   'Operator One', 'operator'),
   (t.id('sOp2'),   'op2@staff.test',   'Operator Two', 'operator'),
   (t.id('sRev'),   'rev@staff.test',   'Reviewer', 'reviewer');
+
+-- Patch 0013: an operator must be assigned to a door. These fixtures serve both doors, as the migration does for staff registered earlier.
+insert into public.staff_assignments (staff_id, role, door)
+select s.id, s.role, d.door from public.staff_users s cross join (values (1::smallint), (2::smallint)) d(door)
+ where s.role in ('operator', 'reviewer') on conflict do nothing;
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
   (t.id('uAdmin'), 'admin@staff.test', now(), '{"provider":"google"}'),
   (t.id('uOp1'),   'op1@staff.test',   now(), '{"provider":"google"}'),

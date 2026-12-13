@@ -24,5 +24,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health).*)"],
+  // The health check and the job route never need a sign-in session, so they skip the session refresh (and its cost).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/jobs).*)"],
 };

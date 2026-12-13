@@ -58,7 +58,8 @@ function PaymentCard({ row, credits, me }: { row: QueueRow; credits: UnmatchedCr
         )}
         {row.sender_name && (row.status !== "underpaid" || row.topup_claimed_at !== null) && <div><dt className="text-muted">Sender name given</dt><dd>{row.sender_name}</dd></div>}
         {row.claimed_paid_at && (row.status !== "underpaid" || row.topup_claimed_at !== null) && <div><dt className="text-muted">Sent at</dt><dd>{formatLagos(row.claimed_paid_at)}</dd></div>}
-        {row.expires_at && row.status !== "underpaid" && <div><dt className="text-muted">{row.status === "expired" ? "Expired at" : "Payment window ends"}</dt><dd>{formatLagos(row.expires_at)}</dd></div>}
+        {row.expires_at && row.status !== "underpaid" && <div><dt className="text-muted">{row.status === "expired" ? "Expired at" : "Payment window ends"}</dt><dd>{formatLagos(row.expires_at)}{row.claim_overdue ? " (passed)" : ""}</dd></div>}
+        {row.claim_overdue && <div className="sm:col-span-2"><dt className="sr-only">Overdue</dt><dd className="rounded-md border border-line px-3 py-2 text-muted">The payment window has passed, but the customer says they have paid, so this request has not expired. Please check the bank account and confirm or reply to the customer.</dd></div>}
         {row.status === "underpaid" && (
           <>
             <div><dt className="text-muted">Received so far</dt><dd>{formatMinor(row.amount_received_minor ?? 0, row.currency)}</dd></div>

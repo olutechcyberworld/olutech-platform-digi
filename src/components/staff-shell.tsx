@@ -18,6 +18,7 @@ export function StaffShell({ children, signedIn = false }: { children: ReactNode
               <Link href="/staff/payments" className="px-3 py-2 font-medium hover:underline">Payments</Link>
               <Link href="/staff/work" className="px-3 py-2 font-medium hover:underline">Work</Link>
               <Link href="/staff/reconciliation" className="px-3 py-2 font-medium hover:underline">Reconciliation</Link>
+              <Link href="/staff/team" className="px-3 py-2 font-medium hover:underline">Team</Link>
               <form action="/auth/signout" method="post">
                 <button type="submit" className="rounded-md border border-line px-3 py-2 font-medium hover:border-ink">{m.nav.signOut}</button>
               </form>

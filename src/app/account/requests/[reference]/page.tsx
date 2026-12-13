@@ -89,7 +89,9 @@ async function RequestStatus({ params }: { params: Params }) {
   }
   const received = Number(payment?.amount_received_minor ?? 0);
   const shortfall = payment ? Math.max(0, Number(payment.amount_expected_minor) - received) : 0;
-  const topUpOpen = payment?.status === "underpaid" && !refundOpen;
+  // A request the scheduled job has closed can no longer be settled, even in the short time before its data is deleted.
+  const closedUnsettled = payment?.status === "underpaid" && ticket.status === "expired";
+  const topUpOpen = payment?.status === "underpaid" && !refundOpen && !closedUnsettled;
   const s = getMessages().services.request.settle;
 
   // Bank details are readable only by the server layer. They are shown for this customer's own unpaid request, and only when complete.
@@ -230,6 +232,13 @@ async function RequestStatus({ params }: { params: Params }) {
           <h2 className="text-lg font-semibold">{m.claim.paidHeading}</h2>
           <p className="mt-2 text-sm">{m.claim.paidBody}</p>
           {payment.status === "overpaid" && <p className="mt-2 text-sm text-muted">{m.claim.overpaidBody}</p>}
+        </section>
+      )}
+
+      {payment && closedUnsettled && (
+        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-lg font-semibold">{s.closedHeading}</h2>
+          <p className="mt-2 text-sm">{s.closedBody}</p>
         </section>
       )}
 

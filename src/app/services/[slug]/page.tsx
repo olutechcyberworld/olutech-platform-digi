@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { NotYetOpen } from "@/components/not-yet-open";
 import { PageShell } from "@/components/page-shell";
 import { getCurrentCustomer } from "@/lib/auth/customer";
+import { getPublicEnv } from "@/lib/env/public";
 import { getMessages } from "@/lib/i18n";
 import { formatMinor } from "@/lib/money";
 import { loadService } from "@/lib/services/catalogue";
@@ -18,7 +19,7 @@ async function ServiceContent({ params }: { params: Params }) {
   const m = getMessages().services;
   const { customer } = await getCurrentCustomer();
   const service = await loadService(slug, { preview: customer?.is_test === true });
-  if (!service) notFound();
+  if (!service) return <NotYetOpen contactEmail={getPublicEnv().NEXT_PUBLIC_CONTACT_EMAIL} />;
 
   const { translations } = service.version;
   const name = resolveText(translations, "en", "labels", "service.name")?.text ?? slug;

@@ -2,6 +2,30 @@
 export const en = {
   brand: "Olutech Cyberworld DigitalHub",
   nav: { signIn: "Sign in", account: "Your account", signOut: "Sign out" },
+  doors: {
+    heading: "Two doors, one sign-in",
+    intro: "Choose the door you need. You sign in once, with Google, and the same sign-in opens both.",
+    open: "Open this door",
+    cafe: {
+      name: "Digital cyber cafe",
+      summary: "CVs and letters, document preparation and guided registrations, done for you online, without a trip to a cyber cafe.",
+    },
+    research: {
+      name: "Assisted research support",
+      summary: "Guided help with project and report work. The work stays yours: we guide the structure, the method and the checking.",
+    },
+    pageIntro: "Choose a service to see what we do, what it costs and what you do.",
+    previewHeading: "Test mode: not open to customers yet",
+    previewNote: "Only test accounts see this list.",
+    notYet: {
+      title: "{door} is opening soon",
+      serviceTitle: "This service is not open yet",
+      body: "We are getting this ready so that it works properly from the first day. There is nothing you need to do, and nothing has been lost. Please check back soon.",
+      browse: "Back to the doors",
+      other: "Look at {door}",
+      contact: "Questions? Write to",
+    },
+  },
   signIn: {
     title: "Sign in",
     intro: "Sign in to start a request. You can browse the site without signing in.",
@@ -206,6 +230,8 @@ export const en = {
         topUpUpdate: "Update my top-up details",
         topUpAwaitingHeading: "We are checking your top-up",
         topUpAwaitingBody: "We confirm money by looking at our bank account, not a screenshot. When the full amount has arrived, work starts and this page updates.",
+        closedHeading: "This request has closed",
+        closedBody: "We did not receive the rest of the payment, or a refund request, by the date we gave you, so we closed this request and will delete your details. We keep a short record of the payment you made. You can still contact us with your payment reference to ask for your money back.",
         refundHeading: "Ask for a refund instead",
         refundIntro: "We return {received} to the bank account you give us. Work does not start, and we close this request after the refund.",
         bankLabel: "Bank",

@@ -1,22 +1,10 @@
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
-
-const firstServices = [
-  {
-    name: "CVs and letters",
-    detail: "Application letters, formal letters and request letters, written with you and checked before delivery.",
-  },
-  {
-    name: "Document preparation",
-    detail: "Typing, formatting, scanning and conversion to PDF, with optional printing or delivery.",
-  },
-  {
-    name: "Guided registrations",
-    detail: "Help with school, NERD and NYSC portals. Some steps need your own records or your presence, and each service will say which.",
-  },
-];
+import { DOORS } from "@/lib/brand";
+import { getMessages } from "@/lib/i18n";
 
 export default function Home() {
+  const m = getMessages();
   return (
     <PageShell>
       <div className="grid items-center gap-10 md:grid-cols-[1.15fr_0.85fr]">
@@ -54,15 +42,17 @@ export default function Home() {
         </aside>
       </div>
 
-      <section className="mt-16" aria-labelledby="first-services">
-        <h2 id="first-services" className="text-xl font-semibold tracking-tight">
-          First services, opening in stages
-        </h2>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-3">
-          {firstServices.map((s) => (
-            <li key={s.name} className="rounded-xl border border-line bg-surface p-5">
-              <h3 className="font-medium">{s.name}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{s.detail}</p>
+      <section className="mt-16" aria-labelledby="doors">
+        <h2 id="doors" className="text-xl font-semibold tracking-tight">{m.doors.heading}</h2>
+        <p className="mt-2 max-w-[60ch] text-muted">{m.doors.intro}</p>
+        <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+          {DOORS.map((d) => (
+            <li key={d.slug}>
+              <Link href={d.href} className="block h-full rounded-xl border border-line bg-surface p-6 hover:border-ink">
+                <h3 className="text-lg font-semibold">{m.doors[d.slug].name}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{m.doors[d.slug].summary}</p>
+                <span className="mt-4 inline-block text-sm font-medium underline underline-offset-4">{m.doors.open}</span>
+              </Link>
             </li>
           ))}
         </ul>

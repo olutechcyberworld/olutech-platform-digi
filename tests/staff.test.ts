@@ -130,7 +130,7 @@ describe("the staff database wrappers", () => {
     payment_id: UUID1, payment_reference: "PAY-ABCD2345", ticket_reference: "DH-7K4M2", is_test: false, status: "awaiting_confirmation", currency: "NGN",
     amount_expected_minor: 500000, amount_claimed_minor: 500000, sender_name: "Ada Obi", claimed_paid_at: "2026-12-05T10:00:00Z", created_at: "2026-12-05T09:00:00Z",
     expires_at: "2026-12-08T09:00:00Z", assignee_id: null,
-    amount_received_minor: null, settle_by: null, topup_claimed_at: null, refund_status: null, settle_passed: false,
+    amount_received_minor: null, settle_by: null, topup_claimed_at: null, refund_status: null, settle_passed: false, claim_overdue: false,
   };
   it("reads the queue, credits and reconciliation, and refuses a row of the wrong shape", async () => {
     const { loadQueue: lq, loadUnmatchedCredits: lc, loadReconciliation: lr } = await real();

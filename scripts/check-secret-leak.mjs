@@ -19,6 +19,7 @@ const secrets = [
   ["SENSITIVE_DATA_KEY_PREVIOUS", keyPart(env.SENSITIVE_DATA_KEY_PREVIOUS)],
   ["RESEND_API_KEY", env.RESEND_API_KEY],
   ["STAFF_PROOF_KEY", env.STAFF_PROOF_KEY],
+  ["JOBS_SECRET", env.JOBS_SECRET],
 ].filter(([, value]) => typeof value === "string" && value.length >= 20);
 
 const leaked = new Map();

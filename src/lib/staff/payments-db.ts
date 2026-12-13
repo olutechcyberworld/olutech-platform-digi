@@ -19,6 +19,7 @@ const queueRow = z.object({
   amount_expected_minor: money, amount_claimed_minor: money.nullable(), sender_name: z.string().nullable(), claimed_paid_at: ts.nullable(),
   created_at: ts, expires_at: ts.nullable(), assignee_id: id.nullable(),
   amount_received_minor: money.nullable(), settle_by: ts.nullable(), topup_claimed_at: ts.nullable(), refund_status: z.string().nullable(), settle_passed: z.boolean(),
+  claim_overdue: z.boolean(),
 });
 const refundRow = z.object({
   refund_id: id, ticket_reference: z.string(), payment_reference: z.string(), is_test: z.boolean(), status: z.string(), currency: z.string(),

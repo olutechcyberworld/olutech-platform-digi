@@ -9,6 +9,8 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
   NEXT_PUBLIC_ENABLE_EMAIL_LINK: z.enum(["true", "false"]).default("false"),
+  /** The address shown on pages that say "questions?". Optional: when blank, no address is shown. */
+  NEXT_PUBLIC_CONTACT_EMAIL: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.email().optional()),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;
@@ -33,5 +35,6 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_ENABLE_EMAIL_LINK: process.env.NEXT_PUBLIC_ENABLE_EMAIL_LINK,
+    NEXT_PUBLIC_CONTACT_EMAIL: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
   });
 }

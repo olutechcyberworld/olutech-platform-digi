@@ -41,6 +41,8 @@ const OTHER_TICKET = "44444444-4444-4444-8444-444444444444";
 const GOOD = { accountName: "  Ada   Obi ", accountNumber: "0123 456-789", bankName: " Example Bank " };
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 const migration = readFileSync("supabase/migrations/20261207000100_underpayment_settlement.sql", "utf8");
+// The staff payment queue was last redefined by the scheduled-jobs migration (it gained claim_overdue).
+const jobsMigration = readFileSync("supabase/migrations/20261210000100_scheduled_jobs.sql", "utf8");
 
 function fnText(name: string): string {
   const start = migration.indexOf(`create or replace function public.${name}(`);
@@ -145,8 +147,8 @@ describe("the contract between the settlement functions and the screens", () => 
   });
   it("keeps the columns of the two queues in step with what the screens read", async () => {
     const real = await vi.importActual<typeof import("@/lib/staff/payments-db")>("@/lib/staff/payments-db");
-    const columns = (fn: string) => {
-      const text = migration.slice(migration.indexOf(`function public.${fn}()`));
+    const columns = (fn: string, source = migration) => {
+      const text = source.slice(source.indexOf(`function public.${fn}()`));
       const body = text.slice(text.indexOf("returns table (") + 15, text.indexOf(")\nlanguage"));
       return body.split(",").map((c) => c.trim().split(/\s+/)[0]).sort();
     };
@@ -154,15 +156,16 @@ describe("the contract between the settlement functions and the screens", () => 
     const queueRow = {
       payment_id: UUID1, payment_reference: "PAY-1", ticket_reference: "DH-1", is_test: false, status: "underpaid", currency: "NGN", amount_expected_minor: 500000,
       amount_claimed_minor: null, sender_name: null, claimed_paid_at: null, created_at: t, expires_at: t, assignee_id: null,
-      amount_received_minor: 300000, settle_by: t, topup_claimed_at: null, refund_status: null, settle_passed: false,
+      amount_received_minor: 300000, settle_by: t, topup_claimed_at: null, refund_status: null, settle_passed: false, claim_overdue: false,
     };
     const refundRow = { refund_id: UUID2, ticket_reference: "DH-1", payment_reference: "PAY-1", is_test: false, status: "requested", currency: "NGN", amount_minor: 300000, requested_at: t, has_details: true };
-    expect(columns("staff_payment_queue")).toEqual(Object.keys(queueRow).sort());
+    expect(columns("staff_payment_queue", jobsMigration)).toEqual(Object.keys(queueRow).sort());
     expect(columns("staff_refund_queue")).toEqual(Object.keys(refundRow).sort());
     const client = (data: unknown) => ({ rpc: async () => ({ data, error: null }) }) as unknown as SupabaseClient;
     expect(await real.loadQueue(client([queueRow]))).toHaveLength(1);
     expect(await real.loadRefundQueue(client([refundRow]))).toHaveLength(1);
     await expect(real.loadQueue(client([{ ...queueRow, settle_passed: undefined }]))).rejects.toThrow();
+    await expect(real.loadQueue(client([{ ...queueRow, claim_overdue: undefined }]))).rejects.toThrow();
     await expect(real.loadRefundQueue(client([{ ...refundRow, has_details: "yes" }]))).rejects.toThrow();
   });
   it("accepts every row kind the reconciliation can return, and no other", async () => {

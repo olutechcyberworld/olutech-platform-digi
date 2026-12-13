@@ -12,8 +12,10 @@ Phase 3 is delivered as patches applied in order (see `docs/CHANGELOG.md`). Each
 | 0006 | Service engine (form definitions, answer validation, price calculator, translation helpers), CV service definition with the four formats, seed migration, public-price fix (A11) | Delivered |
 | 0007 | Request backend: the atomic `create_service_request` database function, and the server logic that validates, prices, encrypts and submits a request | Delivered |
 | 0008 | Customer screens: services directory, service page, request form, drafts kept in the browser until sign-in, acknowledgements, payment instructions, requests on the account page, `START-HERE.md` | Delivered |
-| 0009 | Minimal staff console: staff sign-in with authenticator enrolment, operator tasks, payment confirmation, reconciliation view, workflow engine and step library | Planned |
-| 0010 | Delivery by email, delivery confirmation, scheduled expiry, reminder and purge jobs | Planned |
+| 0009 | Payments and staff access: the "I have paid" step, staff sign-in with authenticator codes, the minimal staff console, payment confirmation, reconciliation | Delivered |
+| 0010 | Uploads, the operator's work, delivery by email, changes, confirmation, staff deletion tasks, the workflow format and the CV workflow | Delivered |
+| 0011, 0011a | Underpayment settlement (top-up or refund); staff session limits and the staff proof | Delivered |
+| 0012 | Scheduled jobs: expiry, purge, reminder emails, orphan clean-up, run log, health signal (amendment A24) | Delivered |
 
 ## Patch 0005: how to apply
 
