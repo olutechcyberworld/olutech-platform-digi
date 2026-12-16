@@ -151,8 +151,8 @@ export function StaffIdleGuard() {
   if (state.phase === "recheck") {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-5">
-        <div role="alertdialog" aria-modal="true" aria-labelledby="recheck-title" aria-describedby="recheck-body" className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-xl">
-          <h2 id="recheck-title" className="text-lg font-semibold">Confirm it is you to keep working</h2>
+        <div role="alertdialog" aria-modal="true" aria-labelledby="recheck-title" aria-describedby="recheck-body" className="w-full max-w-md card p-6 shadow-xl">
+          <h2 id="recheck-title" className="section-title">Confirm it is you to keep working</h2>
           <p id="recheck-body" className="mt-2 text-sm">
             For security, staff sign-ins need a fresh authenticator code from time to time. Enter the current code from your app. You will stay on this page and lose nothing.
           </p>
@@ -167,18 +167,18 @@ export function StaffIdleGuard() {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={10}
-              className="mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5 font-mono text-lg tracking-widest"
+              className="field font-mono text-lg tracking-widest"
             />
             {codeError && <p role="alert" className="mt-2 text-sm">{codeError}</p>}
             <p className="mt-3 text-sm text-muted" aria-hidden="true">Signing out in <span className="font-mono text-base text-ink">{clock(state.secondsLeft)}</span> unless you confirm</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <button type="submit" disabled={checking || code.replace(/\s/g, "").length < 6} className="rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90 disabled:opacity-60">
+              <button type="submit" disabled={checking || code.replace(/\s/g, "").length < 6} className="btn btn-primary">
                 {checking ? "Checking…" : "Confirm"}
               </button>
             </div>
           </form>
           <form action="/auth/signout" method="post" className="mt-3">
-            <button type="submit" className="rounded-md border border-ink px-5 py-3 text-base font-medium">Sign out now</button>
+            <button type="submit" className="btn btn-secondary">Sign out now</button>
           </form>
         </div>
       </div>
@@ -189,18 +189,18 @@ export function StaffIdleGuard() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-5">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="idle-title" aria-describedby="idle-body" className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-xl">
-        <h2 id="idle-title" className="text-lg font-semibold">Are you still there?</h2>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="idle-title" aria-describedby="idle-body" className="w-full max-w-md card p-6 shadow-xl">
+        <h2 id="idle-title" className="section-title">Are you still there?</h2>
         <p id="idle-body" className="mt-2 text-sm">
           We noticed you have been inactive. To keep the staff area safe, we will sign you out if you do not answer.
         </p>
         <p className="mt-3 text-sm text-muted" aria-hidden="true">Signing out in <span className="font-mono text-base text-ink">{clock(state.secondsLeft)}</span></p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <button ref={button} type="button" onClick={stillHere} className="rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90">
+          <button ref={button} type="button" onClick={stillHere} className="btn btn-primary">
             I am still here
           </button>
           <form action="/auth/signout" method="post">
-            <button type="submit" className="rounded-md border border-ink px-5 py-3 text-base font-medium">Sign out now</button>
+            <button type="submit" className="btn btn-secondary">Sign out now</button>
           </form>
         </div>
       </div>

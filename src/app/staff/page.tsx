@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StaffHomeSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
+import { formatLagos } from "@/lib/dates";
+import { formatMinor } from "@/lib/money";
 import { requireStaff } from "@/lib/staff/context";
 import { staffErrorMessage } from "@/lib/staff/messages";
 import { loadDeletionTasks, loadWorkQueue, type DeletionTask, type WorkRow } from "@/lib/documents/db";
@@ -10,6 +13,16 @@ import { loadMyAccess } from "@/lib/staff/team-db";
 import { accessLabel, type AccessItem } from "@/lib/staff/team";
 
 export const metadata: Metadata = { title: "Staff", robots: { index: false } };
+
+/** One number a staff member comes here for, with what to do about it. A tile that needs action is marked with the accent. */
+function Kpi({ n, label, href, hot = false }: { n: number; label: string; href: string; hot?: boolean }) {
+  return (
+    <Link href={href} className={`stack-card group block p-4 transition-colors hover:border-ink sm:p-5 ${hot && n > 0 ? "border-t-4 border-t-sun" : ""}`}>
+      <p className="font-display text-4xl font-bold leading-none tabular-nums">{n}</p>
+      <p className="mt-3 text-sm font-medium">{label}</p>
+    </Link>
+  );
+}
 
 async function Content() {
   const { supabase, staff } = await requireStaff();
@@ -28,49 +41,77 @@ async function Content() {
   }
   const count = (status: string) => queue.filter((r) => r.status === status).length;
 
+  const waiting = queue.filter((r) => r.status === "awaiting_confirmation").sort((x, y) => String(x.claimed_paid_at).localeCompare(String(y.claimed_paid_at)));
+  const refunds = queue.filter((r) => r.refund_status !== null).length;
+  const overdue = tasks.filter((k) => k.overdue).length;
+
   return (
     <>
       <p className="text-muted">
         Signed in as {staff.name}. {staff.role === "admin" ? "You are an admin: you hold every role in both doors." : access.length > 0 ? `You hold: ${access.map(accessLabel).join("; ")}.` : ""}
       </p>
-      {failure && <p role="alert" className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">{failure}</p>}
+      {failure && <p role="alert" className="notice mt-4">{failure}</p>}
+
+      {!isReviewer && (
+        <>
+          <section aria-label="What needs you" className="rise mt-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <Kpi n={count("awaiting_confirmation")} label="payments waiting for you to confirm" href="/staff/payments" hot />
+            <Kpi n={count("underpaid")} label={refunds > 0 ? `underpaid, ${refunds} asking for a refund` : "underpaid"} href="/staff/payments" hot />
+            <Kpi n={work.filter((r) => r.status === "in_progress").length} label="requests with the operator" href="/staff/work" />
+            <Kpi n={tasks.length} label={overdue > 0 ? `working copies to clear, ${overdue} overdue` : "working copies to clear"} href="/staff/work" hot={overdue > 0} />
+          </section>
+
+          <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
+            <section aria-labelledby="waiting-h" className="stack-card rise overflow-hidden" style={{ "--i": 1 } as React.CSSProperties}>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+                <h2 id="waiting-h" className="section-title">Waiting for you to confirm</h2>
+                <Link href="/staff/payments" className="btn btn-primary btn-sm">Open payments</Link>
+              </div>
+              {waiting.length === 0 ? (
+                <p className="px-5 py-8 text-sm text-muted">Nothing is waiting. Payments appear here when a customer says they have paid.</p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="data-table min-w-[34rem]">
+                    <thead><tr><th className="px-5 py-2">Payment</th><th className="py-2 pr-4">Paid from</th><th className="py-2 pr-4 text-right">Says they sent</th><th className="py-2 pr-5">When</th></tr></thead>
+                    <tbody>
+                      {waiting.slice(0, 6).map((r) => (
+                        <tr key={r.payment_id}>
+                          <td className="px-5 py-3 font-mono font-semibold">{r.payment_reference}{r.is_test ? " (test)" : ""}</td>
+                          <td className="py-3 pr-4">{r.sender_name ?? "—"}</td>
+                          <td className="py-3 pr-4 text-right font-mono tabular-nums">{r.amount_claimed_minor === null ? "—" : formatMinor(r.amount_claimed_minor, r.currency)}</td>
+                          <td className="py-3 pr-5 text-muted">{r.claimed_paid_at ? formatLagos(r.claimed_paid_at) : "—"}{r.claim_overdue ? " (overdue)" : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <div className="grid gap-6">
+              <section className="stack-card rise p-5" style={{ "--i": 2 } as React.CSSProperties}>
+                <h2 className="section-title">Work</h2>
+                <p className="mt-2 text-sm text-muted">{work.filter((r) => r.status === "delivered").length} sent and waiting for the customer.</p>
+                <div className="mt-4 flex flex-wrap gap-3"><Link href="/staff/work" className="btn btn-secondary btn-sm">Open work</Link><Link href="/staff/reconciliation" className="btn btn-secondary btn-sm">Reconciliation</Link></div>
+              </section>
+              {staff.role === "admin" && (
+                <section className="stack-card rise p-5" style={{ "--i": 3 } as React.CSSProperties}>
+                  <h2 className="section-title">Team</h2>
+                  <p className="mt-2 text-sm text-muted">Register staff, choose their roles and doors, and see who has signed in.</p>
+                  <div className="mt-4"><Link href="/staff/team" className="btn btn-secondary btn-sm">Open team</Link></div>
+                </section>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
       {isReviewer && (
-        <section className="mt-8 max-w-xl rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">Review</h2>
+        <section className="stack-card mt-8 max-w-xl p-6">
+          <h2 className="section-title">Review</h2>
           <p className="mt-2 text-sm text-muted">Reviewers check the wording and translations of a service before it is published. That screen comes with the template manager, so there is nothing to review yet.</p>
         </section>
       )}
-      {staff.role === "admin" && (
-        <section className="mt-8 max-w-xl rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">Team</h2>
-          <p className="mt-2 text-sm text-muted">Register staff, choose their roles and doors, and see who has signed in.</p>
-          <div className="mt-5 text-sm font-medium"><Link href="/staff/team" className="rounded-md bg-signal px-4 py-2.5 text-on-signal hover:opacity-90">Open team</Link></div>
-        </section>
-      )}
-      {!isReviewer && (<>
-      <section className="mt-8 max-w-xl rounded-xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold">Payments</h2>
-        <ul className="mt-3 space-y-1 text-sm">
-          <li>{count("awaiting_confirmation")} waiting for you to confirm</li>
-          <li>{count("pending")} not yet claimed by the customer</li>
-          <li>{count("underpaid")} underpaid{queue.some((r) => r.refund_status !== null) ? `, ${queue.filter((r) => r.refund_status !== null).length} asking for a refund` : ""}</li>
-          <li>{count("expired")} expired and open to reopening</li>
-        </ul>
-        <div className="mt-5 flex flex-wrap gap-3 text-sm font-medium">
-          <Link href="/staff/payments" className="rounded-md bg-signal px-4 py-2.5 text-on-signal hover:opacity-90">Open payments</Link>
-          <Link href="/staff/reconciliation" className="rounded-md border border-line px-4 py-2.5 hover:border-ink">Reconciliation</Link>
-        </div>
-      </section>
-      <section className="mt-6 max-w-xl rounded-xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold">Work</h2>
-        <ul className="mt-3 space-y-1 text-sm">
-          <li>{work.filter((r) => r.status === "in_progress").length} with the operator</li>
-          <li>{work.filter((r) => r.status === "delivered").length} sent, waiting for the customer</li>
-          <li>{tasks.length} working copies to clear{tasks.some((k) => k.overdue) ? `, ${tasks.filter((k) => k.overdue).length} overdue` : ""}</li>
-        </ul>
-        <div className="mt-5 text-sm font-medium"><Link href="/staff/work" className="rounded-md bg-signal px-4 py-2.5 text-on-signal hover:opacity-90">Open work</Link></div>
-      </section>
-      </>)}
     </>
   );
 }
@@ -78,8 +119,8 @@ async function Content() {
 export default function StaffHomePage() {
   return (
     <StaffShell signedIn>
-      <h1 className="mb-2 text-3xl font-semibold tracking-tight">Staff</h1>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <h1 className="page-title">Staff</h1>
+      <Suspense fallback={<StaffHomeSkeleton />}>
         <Content />
       </Suspense>
     </StaffShell>

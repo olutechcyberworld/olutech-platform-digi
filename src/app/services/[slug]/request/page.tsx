@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NotYetOpen } from "@/components/not-yet-open";
 import { PageShell } from "@/components/page-shell";
+import { FormSkeleton } from "@/components/skeletons";
 import { RequestForm } from "@/components/request-form";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { getPublicEnv } from "@/lib/env/public";
@@ -27,8 +28,8 @@ async function RequestContent({ params }: { params: Params }) {
 
   return (
     <>
-      {!service.live && <p role="note" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{m.previewBanner}</p>}
-      <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
+      {!service.live && <p role="note" className="mb-6 notice">{m.previewBanner}</p>}
+      <h1 className="page-title">{name}</h1>
       <div className="mt-6">
         <RequestForm
           slug={slug}
@@ -50,7 +51,7 @@ async function RequestContent({ params }: { params: Params }) {
 export default function RequestPage({ params }: { params: Params }) {
   return (
     <PageShell>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <RequestContent params={params} />
       </Suspense>
     </PageShell>

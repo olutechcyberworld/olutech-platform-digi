@@ -3,10 +3,14 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { submitRequestAction } from "@/app/services/[slug]/request/actions";
+import { Icon } from "@/components/icons";
+import { Receipt } from "@/components/receipt";
+import { FormSkeleton } from "@/components/skeletons";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/forms/draft";
 import { answerErrorMessage, rejectionMessage } from "@/lib/forms/messages";
 import { applyDefaults, buildFormView, type ViewField } from "@/lib/forms/view";
 import { getMessages, type Locale } from "@/lib/i18n";
+import { fill } from "@/lib/i18n/fill";
 import { formatMinor } from "@/lib/money";
 import { processAnswers, type AnswerError } from "@/lib/services/answers";
 import type { FormSchema } from "@/lib/services/form-schema";
@@ -26,7 +30,7 @@ type Props = {
   noticeSummary: string;
 };
 
-const input = "mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5";
+const input = "field";
 
 function useQuote(form: FormSchema, rules: PricingRules, prices: PriceTable, values: Record<string, unknown>): Quote | null {
   return useMemo(() => {
@@ -46,7 +50,7 @@ function useIsClient(): boolean {
 
 export function RequestForm(props: Props) {
   const client = useIsClient();
-  if (!client) return <p className="text-sm text-muted">{getMessages(props.language).services.form.loading}</p>;
+  if (!client) return <FormSkeleton />;
   return <RequestFormInner {...props} />;
 }
 
@@ -133,75 +137,105 @@ function RequestFormInner(props: Props) {
 
   const ackError = (field: string) => errors.some((e) => e.field === field);
 
+  // A section is done when every question in it that must be answered has an answer.
+  const answered = (v: unknown) => v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
+  // Only sections with a question that must be answered count toward progress; the rest are optional and are marked so.
+  const mustAnswer = sections.map((sec) => sec.fields.filter((f) => f.required && !f.uploadLater));
+  const needed = mustAnswer.map((q) => q.length > 0);
+  const sectionDone = mustAnswer.map((q) => q.length > 0 && q.every((f) => answered(f.value)));
+  const totalNeeded = needed.filter(Boolean).length;
+  const doneCount = sectionDone.filter(Boolean).length;
+  const receiptLines = quote?.lines.map((l) => ({ key: l.key, text: `${label(l.descriptionKey)}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`, amount: formatMinor(l.amountMinor, quote.currency) })) ?? [];
+  const total = quote ? formatMinor(quote.totalMinor, quote.currency) : null;
+
   return (
-    <form onSubmit={submit} noValidate className="max-w-2xl">
-      {message && (
-        <p role="alert" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">
-          {message}
-        </p>
-      )}
+    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-12">
+      <div className="grid min-w-0 gap-6">
+        {message && <p role="alert" className="notice">{message}</p>}
 
-      {sections.map((section) => (
-        <fieldset key={section.key} className="mb-8">
-          <legend className="text-lg font-semibold tracking-tight">{section.title}</legend>
-          {section.fields.map((f) => (
-            <Question key={f.key} field={f} language={language} onChange={change} />
-          ))}
-        </fieldset>
-      ))}
+        {sections.map((section, si) => (
+          <fieldset key={section.key} id={`section-${section.key}`} className="stack-card scroll-mt-6 p-5 sm:p-7">
+            <legend className="sr-only">{section.title}</legend>
+            <div aria-hidden className="mb-1 flex items-center gap-3">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold transition-colors duration-300 ${sectionDone[si] ? "border-signal bg-signal text-on-signal" : needed[si] ? "border-edge bg-surface text-muted" : "border-dashed border-edge bg-surface text-muted"}`}>
+                {sectionDone[si] ? <Icon name="check" size={15} strokeWidth={3} /> : si + 1}
+              </span>
+              <span className="section-title">{section.title}{!needed[si] && <span className="font-sans text-sm font-normal text-muted"> ({m.form.optional})</span>}</span>
+            </div>
+            {section.fields.map((f) => (
+              <Question key={f.key} field={f} language={language} onChange={change} />
+            ))}
+          </fieldset>
+        ))}
 
-      {quote && (
-        <section aria-label={m.form.totalLabel} className="mb-8 rounded-md border border-line bg-surface px-4 py-4">
-          <ul className="space-y-1 text-sm">
-            {quote.lines.map((l) => (
-              <li key={l.key} className="flex justify-between gap-4">
-                <span>{label(l.descriptionKey)}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</span>
-                <span>{formatMinor(l.amountMinor, quote.currency)}</span>
+        <section id="review" aria-labelledby="review-h" className="stack-card scroll-mt-6 p-5 sm:p-7">
+          <h2 id="review-h" className="section-title">{m.form.reviewHeading}</h2>
+          <div className="mt-4 rounded-control bg-wash px-4 py-4 text-sm">
+            <h3 className="font-semibold">{m.scopeHeading}</h3>
+            <p className="mt-2 whitespace-pre-line text-muted">{props.scopeStatement}</p>
+            <h3 className="mt-4 font-semibold">{m.form.noticeHeading}</h3>
+            <p className="mt-2 text-muted">{props.noticeSummary}</p>
+          </div>
+
+          <div className="mt-5">
+            {([
+              ["scopeStatement", "ack_scope_statement", m.form.ackScope],
+              ["deletionTerms", "ack_deletion_terms", m.form.ackDeletion],
+            ] as const).map(([stateKey, errorKey, text]) => (
+              <div key={stateKey} className="mb-3">
+                <label className="flex items-start gap-3 text-sm">
+                  <input
+                    id={`q-${errorKey}`}
+                    type="checkbox"
+                    checked={ack[stateKey]}
+                    onChange={(e) => {
+                      setAck((a) => ({ ...a, [stateKey]: e.target.checked }));
+                      setErrors((x) => x.filter((y) => y.field !== errorKey));
+                    }}
+                    aria-invalid={ackError(errorKey)}
+                    className="mt-1"
+                  />
+                  <span>{text}</span>
+                </label>
+                {ackError(errorKey) && <p className="ml-7 mt-1 text-sm text-danger">{m.form.ackRequired}</p>}
+              </div>
+            ))}
+          </div>
+
+          <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary press mt-4 w-full sm:w-auto">
+            {pending ? m.form.submitting : props.signedIn ? m.form.review : m.form.signInToSubmit}
+          </button>
+          {!props.signedIn && <p className="mt-3 text-sm text-muted">{m.form.signInNote}</p>}
+        </section>
+      </div>
+
+      <aside aria-label={m.request.linesHeading} className="grid gap-6 lg:sticky lg:top-6">
+        <section aria-labelledby="progress-h" className="stack-card hidden p-5 lg:block">
+          <h2 id="progress-h" className="section-title">{m.form.progressHeading}</h2>
+          <p className="mt-1 text-sm text-muted">{fill(m.form.progressCount, { done: String(doneCount), total: String(totalNeeded) })}</p>
+          <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left rounded-full bg-signal transition-transform duration-500" style={{ transform: `scaleX(${totalNeeded ? doneCount / totalNeeded : 0})` }} /></div>
+          <ol className="mt-4 grid gap-1 text-sm">
+            {sections.map((sec, i) => (
+              <li key={sec.key}>
+                <a href={`#section-${sec.key}`} className="flex items-center gap-3 rounded-control px-2 py-1.5 hover:bg-wash">
+                  <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 text-xs ${sectionDone[i] ? "border-signal bg-signal text-on-signal" : needed[i] ? "border-edge text-muted" : "border-dashed border-edge text-muted"}`}>{sectionDone[i] ? <Icon name="check" size={11} strokeWidth={3.5} /> : null}</span>
+                  <span className={sectionDone[i] ? "text-muted" : "font-medium"}>{sec.title}{sectionDone[i] && <span className="sr-only"> ({m.form.sectionDone})</span>}{!needed[i] && <span className="font-normal text-muted"> ({m.form.optional})</span>}</span>
+                </a>
               </li>
             ))}
-          </ul>
-          <p className="mt-3 flex justify-between border-t border-line pt-3 font-medium">
-            <span>{m.form.totalLabel}</span>
-            <span>{formatMinor(quote.totalMinor, quote.currency)}</span>
-          </p>
-          <p className="mt-1 text-xs text-muted">{m.form.totalNote}</p>
+          </ol>
         </section>
-      )}
+        {quote && (
+          <Receipt heading={m.request.linesHeading} totalLabel={m.form.totalLabel} total={total ?? undefined} lines={receiptLines} note={m.form.totalNote} />
+        )}
+      </aside>
 
-      <section className="mb-6 rounded-md border border-line px-4 py-4 text-sm">
-        <h2 className="font-semibold">{m.scopeHeading}</h2>
-        <p className="mt-2 whitespace-pre-line text-muted">{props.scopeStatement}</p>
-        <h2 className="mt-4 font-semibold">{m.form.noticeHeading}</h2>
-        <p className="mt-2 text-muted">{props.noticeSummary}</p>
-      </section>
-
-      {([
-        ["scopeStatement", "ack_scope_statement", m.form.ackScope],
-        ["deletionTerms", "ack_deletion_terms", m.form.ackDeletion],
-      ] as const).map(([stateKey, errorKey, text]) => (
-        <div key={stateKey} className="mb-3">
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              id={`q-${errorKey}`}
-              type="checkbox"
-              checked={ack[stateKey]}
-              onChange={(e) => {
-                setAck((a) => ({ ...a, [stateKey]: e.target.checked }));
-                setErrors((x) => x.filter((y) => y.field !== errorKey));
-              }}
-              aria-invalid={ackError(errorKey)}
-              className="mt-1"
-            />
-            <span>{text}</span>
-          </label>
-          {ackError(errorKey) && <p className="ml-7 mt-1 text-sm text-amber">{m.form.ackRequired}</p>}
+      {quote && total && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+          <p className="leading-tight"><span className="block text-xs text-muted">{m.form.totalLabel}</span><span key={total} className="rise block font-mono text-xl font-semibold tabular-nums">{total}</span></p>
+          <a href="#review" className="btn btn-primary btn-sm press">{m.form.reviewLink}</a>
         </div>
-      ))}
-
-      <button type="submit" disabled={pending} className="mt-4 rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90 disabled:opacity-60">
-        {pending ? m.form.submitting : props.signedIn ? m.form.review : m.form.signInToSubmit}
-      </button>
-      {!props.signedIn && <p className="mt-3 text-sm text-muted">{m.form.signInNote}</p>}
+      )}
     </form>
   );
 }
@@ -247,7 +281,7 @@ function Question({ field: f, language, onChange }: { field: ViewField; language
   } else if (f.type === "number") {
     control = <input {...common} type="number" inputMode="numeric" value={typeof f.value === "number" ? String(f.value) : ""} onChange={(e) => onChange(f.key, e.target.value === "" ? undefined : Number(e.target.value))} className={input} />;
   } else if (f.type === "file") {
-    control = <p className="mt-1.5 rounded-md border border-dashed border-line px-3 py-2.5 text-sm text-muted">{m.form.uploadLater}</p>;
+    control = <p className="mt-1.5 rounded-control border border-dashed border-edge px-3.5 py-2.5 text-sm text-muted">{m.form.uploadLater}</p>;
   } else {
     const type = f.type === "email" ? "email" : f.type === "phone" ? "tel" : f.type === "date" ? "date" : "text";
     control = <input {...common} type={type} value={text} onChange={(e) => onChange(f.key, e.target.value)} className={input} />;
@@ -264,7 +298,7 @@ function Question({ field: f, language, onChange }: { field: ViewField; language
       {f.help && <p id={`${id}-help`} className="mt-1 text-sm text-muted">{f.help}</p>}
       {control}
       {f.sensitive && f.type !== "file" && <p className="mt-1 text-xs text-muted">{m.form.sensitiveNote}</p>}
-      {f.error && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-amber">{answerErrorMessage(f.error, language)}</p>}
+      {f.error && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger">{answerErrorMessage(f.error, language)}</p>}
     </div>
   );
 }

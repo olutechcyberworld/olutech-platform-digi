@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NotYetOpen } from "@/components/not-yet-open";
 import { PageShell } from "@/components/page-shell";
+import { ServiceSkeleton } from "@/components/skeletons";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { getPublicEnv } from "@/lib/env/public";
 import { getMessages } from "@/lib/i18n";
@@ -28,31 +29,37 @@ async function ServiceContent({ params }: { params: Params }) {
 
   return (
     <>
-      {!service.live && <p role="note" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{m.previewBanner}</p>}
-      <h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
-      {scope && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">{m.scopeHeading}</h2>
-          <p className="mt-2 max-w-[65ch] whitespace-pre-line text-muted">{scope}</p>
-        </section>
-      )}
-      {prices.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">{m.priceHeading}</h2>
-          <ul className="mt-2 max-w-md divide-y divide-line text-sm">
-            {prices.map((p) => (
-              <li key={p.key} className="flex justify-between gap-4 py-2">
-                <span>{p.label}{p.kind === "each" ? " (each)" : ""}</span>
-                <span>{p.kind === "extra" ? "+ " : ""}{formatMinor(p.amountMinor, service.rules.currency)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Link href={`/services/${slug}/request`} className="mt-10 inline-block rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90">
-        {m.startRequest}
-      </Link>
-      <p className="mt-6"><Link href="/services" className="text-sm text-muted underline">{m.allServices}</Link></p>
+      {!service.live && <p role="note" className="notice mb-6">{m.previewBanner}</p>}
+      <h1 className="page-title">{name}</h1>
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-14">
+        <div>
+          {scope && (
+            <section>
+              <h2 className="section-title">{m.scopeHeading}</h2>
+              <p className="mt-3 max-w-[65ch] whitespace-pre-line leading-relaxed text-muted">{scope}</p>
+            </section>
+          )}
+        </div>
+        <aside className="card p-6 lg:sticky lg:top-6">
+          {prices.length > 0 && (
+            <section>
+              <h2 className="section-title">{m.priceHeading}</h2>
+              <ul className="mt-3 divide-y divide-line text-sm">
+                {prices.map((p) => (
+                  <li key={p.key} className="flex justify-between gap-4 py-2.5">
+                    <span>{p.label}{p.kind === "each" ? " (each)" : ""}</span>
+                    <span className="font-semibold tabular-nums">{p.kind === "extra" ? "+ " : ""}{formatMinor(p.amountMinor, service.rules.currency)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <Link href={`/services/${slug}/request`} className={`btn btn-primary w-full ${prices.length > 0 ? "mt-6" : ""}`}>
+            {m.startRequest}
+          </Link>
+        </aside>
+      </div>
+      <p className="mt-10"><Link href="/services" className="link text-sm text-muted">{m.allServices}</Link></p>
     </>
   );
 }
@@ -60,7 +67,7 @@ async function ServiceContent({ params }: { params: Params }) {
 export default function ServicePage({ params }: { params: Params }) {
   return (
     <PageShell>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <Suspense fallback={<ServiceSkeleton />}>
         <ServiceContent params={params} />
       </Suspense>
     </PageShell>

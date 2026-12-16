@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
 import { addDays, daysBetween, formatLagos, lagosToday, parseDateField } from "@/lib/dates";
 import { formatMinor } from "@/lib/money";
@@ -10,18 +11,18 @@ import { loadReconciliation, StaffDbError, type ReconciliationRow } from "@/lib/
 export const metadata: Metadata = { title: "Reconciliation", robots: { index: false } };
 type SearchParams = Promise<{ from?: string; to?: string }>;
 
-const field = "mt-1 rounded-md border border-line bg-surface px-3 py-2";
+const field = "field";
 
 function Table({ title, note, head, rows }: { title: string; note?: string; head: string[]; rows: string[][] }) {
   return (
     <section className="mb-10">
-      <h2 className="text-lg font-semibold">{title} <span className="font-normal text-muted">({rows.length})</span></h2>
+      <h2 className="section-title">{title} <span className="font-normal text-muted">({rows.length})</span></h2>
       {note && <p className="mt-1 text-sm text-muted">{note}</p>}
       {rows.length === 0 ? (
         <p className="mt-2 text-sm text-muted">None.</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+          <table className="data-table min-w-[40rem]">
             <thead className="text-muted"><tr>{head.map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="py-2 pr-4 align-top">{c}</td>)}</tr>)}
@@ -63,9 +64,9 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       <form method="get" className="mb-8 flex flex-wrap items-end gap-4">
         <div><label htmlFor="from" className="block text-sm">From</label><input id="from" name="from" type="date" defaultValue={from} max={today} className={field} /></div>
         <div><label htmlFor="to" className="block text-sm">To</label><input id="to" name="to" type="date" defaultValue={to} max={addDays(today, 1)} className={field} /></div>
-        <button type="submit" className="rounded-md border border-ink px-4 py-2.5 text-sm font-medium">Show</button>
+        <button type="submit" className="btn btn-secondary btn-sm">Show</button>
       </form>
-      {failure && <p role="alert" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{failure}</p>}
+      {failure && <p role="alert" className="mb-6 notice">{failure}</p>}
 
       {!failure && (
         <>
@@ -128,8 +129,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 export default function ReconciliationPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <StaffShell signedIn>
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Reconciliation</h1>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <h1 className="mb-6 page-title">Reconciliation</h1>
+      <Suspense fallback={<TableSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </StaffShell>

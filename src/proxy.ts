@@ -25,5 +25,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // The health check and the job route never need a sign-in session, so they skip the session refresh (and its cost).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/health|api/jobs).*)"],
+  // So do the brand images and the app icons: every page asks for them, and none of them depends on who is signed in.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/|api/health|api/jobs).*)"],
 };

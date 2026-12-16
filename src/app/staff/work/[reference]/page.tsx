@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/staff/action-form";
+import { TableSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
+import { StatusBadge } from "@/components/status-badge";
 import { formatLagos } from "@/lib/dates";
 import { loadTicketDetail, type TicketDetail } from "@/lib/documents/db";
 import { formatBytes } from "@/lib/files/format";
 import { loadTicketService, type TicketService } from "@/lib/services/ticket-service";
 import { requireStaff } from "@/lib/staff/context";
+import { statusLabel } from "@/lib/status";
 import { staffErrorMessage } from "@/lib/staff/messages";
 import { StaffDbError } from "@/lib/staff/payments-db";
 import { DONE_MESSAGES } from "@/lib/staff/work-text";
@@ -20,7 +23,7 @@ export const metadata: Metadata = { title: "Request", robots: { index: false } }
 type Params = Promise<{ reference: string }>;
 type SearchParams = Promise<{ done?: string }>;
 
-const field = "mt-1 w-full rounded-md border border-line bg-surface px-3 py-2";
+const field = "field";
 const showValue = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) ? v.join(", ") : v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
 async function Content({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
@@ -32,7 +35,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
   try {
     detail = await loadTicketDetail(supabase, reference);
   } catch (error) {
-    return <p role="alert" className="rounded-md border border-line bg-surface px-4 py-3 text-sm">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)}</p>;
+    return <p role="alert" className="notice">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)}</p>;
   }
   const t = detail.ticket;
 
@@ -52,10 +55,10 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
 
   return (
     <>
-      {done && DONE_MESSAGES[done] && <p role="status" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{DONE_MESSAGES[done]}</p>}
+      {done && DONE_MESSAGES[done] && <p role="status" className="mb-6 notice">{DONE_MESSAGES[done]}</p>}
 
-      <p className="font-mono text-xl">{t.reference}</p>
-      <p className="mt-1 text-sm text-muted">{t.service_slug} · {t.status.replaceAll("_", " ")}{t.stage ? ` · ${t.stage}` : ""}{t.is_test ? " · TEST" : ""}</p>
+      <p className="font-mono text-2xl font-semibold tracking-wider">{t.reference}</p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">{t.service_slug}<StatusBadge status={t.status}>{statusLabel(t.status)}</StatusBadge>{t.stage && <span>stage: {t.stage}</span>}{t.is_test && <span className="chip">test</span>}</p>
       <dl className="mt-4 grid max-w-3xl gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         {t.paid_at && <div><dt className="text-muted">Payment confirmed</dt><dd>{formatLagos(t.paid_at)}</dd></div>}
         {due && <div><dt className="text-muted">First delivery due (working days)</dt><dd>{formatLagos(due.toISOString())}</dd></div>}
@@ -66,14 +69,14 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       </dl>
 
       {lastRevision && inWork && t.stage === "revision" && (
-        <section className="mt-8 max-w-2xl rounded-xl border border-ink p-5">
-          <h2 className="text-lg font-semibold">The customer asked for a change</h2>
+        <section className="mt-8 max-w-2xl card border-ink p-5">
+          <h2 className="section-title">The customer asked for a change</h2>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm">{showValue(lastRevision.payload.note)}</p>
         </section>
       )}
 
       <section className="mt-8 max-w-2xl">
-        <h2 className="text-lg font-semibold">What the customer told us</h2>
+        <h2 className="section-title">What the customer told us</h2>
         <dl className="mt-3 divide-y divide-line text-sm">
           {Object.entries(detail.answers).map(([key, value]) => (
             <div key={key} className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr]"><dt className="text-muted">{labels[`field.${key}`] ?? key.replaceAll("_", " ")}</dt><dd className="whitespace-pre-wrap break-words">{showValue(value)}</dd></div>
@@ -81,13 +84,13 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
         </dl>
       </section>
 
-      <section className="mt-8 max-w-2xl rounded-xl border border-line bg-surface p-5">
-        <h2 className="text-lg font-semibold">Personal details</h2>
+      <section className="mt-8 max-w-2xl card p-5">
+        <h2 className="section-title">Personal details</h2>
         <div className="mt-3"><RevealPanel reference={t.reference} fields={detail.sensitive_fields} /></div>
       </section>
 
       <section className="mt-8 max-w-2xl">
-        <h2 className="text-lg font-semibold">Files from the customer</h2>
+        <h2 className="section-title">Files from the customer</h2>
         {uploads.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing uploaded.</p> : (
           <ul className="mt-2 divide-y divide-line text-sm">
             {uploads.map((d) => (
@@ -101,8 +104,8 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
         <p className="mt-2 text-sm text-muted">Downloads are logged. Work on a designated work PC, in a folder named by the reference only, and clear it when the deletion task comes up.</p>
       </section>
 
-      <section className="mt-8 max-w-2xl rounded-xl border border-line bg-surface p-5">
-        <h2 className="text-lg font-semibold">Deliverables to send</h2>
+      <section className="mt-8 max-w-2xl card p-5">
+        <h2 className="section-title">Deliverables to send</h2>
         {deliverables.length === 0 ? <p className="mt-2 text-sm text-muted">None yet.</p> : (
           <ul className="mt-2 divide-y divide-line text-sm">
             {deliverables.map((d) => (
@@ -144,7 +147,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       </section>
 
       <section className="mt-8 max-w-2xl">
-        <h2 className="text-lg font-semibold">Timeline</h2>
+        <h2 className="section-title">Timeline</h2>
         <ul className="mt-2 divide-y divide-line text-sm">
           {[...detail.events].reverse().map((e, i) => (
             <li key={i} className="flex justify-between gap-4 py-2"><span>{e.type.replaceAll("_", " ")} <span className="text-muted">({e.actor})</span></span><span className="text-muted">{formatLagos(e.at)}</span></li>
@@ -159,8 +162,8 @@ export default function WorkTicketPage({ params, searchParams }: { params: Param
   return (
     <StaffShell signedIn>
       <p className="mb-2 text-sm"><Link href="/staff/work" className="underline">All work</Link></p>
-      <h1 className="mb-4 text-3xl font-semibold tracking-tight">Request</h1>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <h1 className="mb-4 page-title">Request</h1>
+      <Suspense fallback={<TableSkeleton />}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
     </StaffShell>

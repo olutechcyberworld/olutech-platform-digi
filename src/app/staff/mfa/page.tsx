@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AuthSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
 import { getStaffContext } from "@/lib/staff/context";
 import { sessionEndedPath } from "@/lib/staff/session";
@@ -20,9 +21,9 @@ async function Content() {
 export default function MfaPage() {
   return (
     <StaffShell>
-      <h1 className="text-3xl font-semibold tracking-tight">Two-step verification</h1>
+      <h1 className="page-title">Two-step verification</h1>
       <p className="mt-3 mb-8 max-w-[56ch] text-muted">The staff area stays closed until you enter a code from your authenticator app.</p>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <Suspense fallback={<AuthSkeleton />}>
         <Content />
       </Suspense>
     </StaffShell>

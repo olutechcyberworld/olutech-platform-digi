@@ -27,7 +27,7 @@ export function RevealPanel({ reference, fields }: { reference: string; fields: 
           ))}
         </dl>
         <p className="mt-3 text-sm text-muted">This view was logged. The details are shown on this screen only. Do not copy them into WhatsApp or a shared folder.</p>
-        <button type="button" onClick={() => setHidden(true)} className="mt-3 rounded-md border border-ink px-4 py-2 text-sm font-medium">Hide details</button>
+        <button type="button" onClick={() => setHidden(true)} className="mt-3 btn btn-secondary btn-sm">Hide details</button>
       </div>
     );
   }
@@ -37,12 +37,12 @@ export function RevealPanel({ reference, fields }: { reference: string; fields: 
       <input type="hidden" name="reference" value={reference} />
       <p className="text-sm text-muted">Held back: {fields.map((f) => f.replaceAll("_", " ")).join(", ")}.</p>
       <label htmlFor="reason" className="mt-3 block text-sm">Why do you need to see them? (recorded)</label>
-      <select id="reason" name="reason" defaultValue="" className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2">
+      <select id="reason" name="reason" defaultValue="" className="field">
         <option value="" disabled>Choose a reason…</option>
         {REVEAL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
       </select>
-      {state.status === "error" && <p role="alert" className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm">{state.message}</p>}
-      <button type="submit" disabled={pending} className="mt-3 rounded-md bg-signal px-4 py-2.5 text-sm font-medium text-on-signal hover:opacity-90 disabled:opacity-60">{pending ? "Opening…" : "Show details"}</button>
+      {state.status === "error" && <p role="alert" className="mt-3 notice">{state.message}</p>}
+      <button type="submit" disabled={pending} className="mt-3 btn btn-primary btn-sm">{pending ? "Opening…" : "Show details"}</button>
     </form>
   );
 }

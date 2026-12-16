@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/staff/action-form";
+import { TableSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/lib/staff/context";
 import { staffErrorMessage } from "@/lib/staff/messages";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Team", robots: { index: false } };
 
 type Search = Promise<{ done?: string; mail?: string; code?: string; released?: string; via?: string }>;
 
-const input = "mt-1 w-full rounded-md border border-line bg-surface px-3 py-2";
+const input = "field";
 const CODE = /^[A-Za-z0-9_:.\-]{1,80}$/;
 
 const DONE: Record<string, string> = {
@@ -31,7 +32,7 @@ function Banner({ done, mail, code, released, via }: { done?: string; mail?: str
   if (!done || !(done in DONE)) return null;
   const n = Number(released);
   return (
-    <div role="status" className="mb-6 max-w-2xl rounded-md border border-line bg-surface px-4 py-3 text-sm">
+    <div role="status" className="mb-6 max-w-2xl notice">
       <p>{DONE[done]}</p>
       {mail === "sent" && <p className="mt-1">{done === "test" ? `The test email was handed to the email service${via ? ` (${via})` : ""}. Check your own inbox, and the spam folder.` : "The email was handed to the email service."}</p>}
       {mail === "failed" && (
@@ -46,7 +47,7 @@ function Banner({ done, mail, code, released, via }: { done?: string; mail?: str
 }
 
 function Badges({ m }: { m: TeamMember }) {
-  const chip = "rounded-full border border-line px-2.5 py-0.5 text-xs";
+  const chip = "chip";
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {m.isAdmin && <span className={chip}>Admin: everything</span>}
@@ -60,7 +61,7 @@ function Badges({ m }: { m: TeamMember }) {
 function Person({ m }: { m: TeamMember }) {
   const welcome = m.welcomeSentAt ? `Welcome email sent ${formatLagos(m.welcomeSentAt)}` : m.welcomeError ? `Welcome email not sent (${m.welcomeError})` : "Welcome email not sent yet";
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold">{m.fullName ?? m.email}{m.isSelf && <span className="ml-2 text-sm font-normal text-muted">(you)</span>}</p>
         <p className="text-sm text-muted">{m.email}</p>
@@ -71,7 +72,7 @@ function Person({ m }: { m: TeamMember }) {
       {!m.isSelf && (
         <div className="mt-4 flex flex-wrap items-start gap-3 text-sm">
           <details className="w-full">
-            <summary className="cursor-pointer font-medium underline underline-offset-4">Change name, access or languages</summary>
+            <summary className="cursor-pointer font-medium link">Change name, access or languages</summary>
             <ActionForm action={updateStaffAction} submitLabel="Save changes" pendingLabel="Saving…" className="mt-3 max-w-xl">
               <input type="hidden" name="staffId" value={m.id} />
               <label htmlFor={`name-${m.id}`} className="block text-sm">Full name</label>
@@ -80,10 +81,10 @@ function Person({ m }: { m: TeamMember }) {
               <p className="mt-3 text-sm text-muted">If the access changes, the person is emailed. Taking a door away hands that person&rsquo;s open requests in it back to the door&rsquo;s other operators and the admins.</p>
             </ActionForm>
           </details>
-          <ActionForm action={resendWelcomeAction} submitLabel="Resend welcome email" pendingLabel="Sending…" buttonClassName="rounded-md border border-line px-3 py-2 text-sm font-medium hover:border-ink disabled:opacity-60">
+          <ActionForm action={resendWelcomeAction} submitLabel="Resend welcome email" pendingLabel="Sending…" buttonClassName="btn btn-secondary btn-sm">
             <input type="hidden" name="staffId" value={m.id} />
           </ActionForm>
-          <ActionForm action={setActiveAction} submitLabel={m.active ? "Deactivate" : "Reactivate"} pendingLabel="Saving…" buttonClassName="rounded-md border border-line px-3 py-2 text-sm font-medium hover:border-ink disabled:opacity-60">
+          <ActionForm action={setActiveAction} submitLabel={m.active ? "Deactivate" : "Reactivate"} pendingLabel="Saving…" buttonClassName="btn btn-secondary btn-sm">
             <input type="hidden" name="staffId" value={m.id} />
             <input type="hidden" name="active" value={m.active ? "false" : "true"} />
           </ActionForm>
@@ -100,13 +101,13 @@ async function Content({ search }: { search: Search }) {
   try {
     team = await loadTeam(supabase);
   } catch (error) {
-    return <p role="alert" className="max-w-xl rounded-md border border-line bg-surface px-4 py-3 text-sm">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)} {staff.role !== "admin" && "This page is for admins."}</p>;
+    return <p role="alert" className="max-w-xl notice">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)} {staff.role !== "admin" && "This page is for admins."}</p>;
   }
   return (
     <>
       <Banner {...q} />
-      <section className="max-w-2xl rounded-xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold">Register a staff member</h2>
+      <section className="max-w-2xl card p-6">
+        <h2 className="section-title">Register a staff member</h2>
         <p className="mt-1 text-sm text-muted">They are emailed what they hold, what they can do and how to sign in. They sign in with the Google account of this address, so use an address they own.</p>
         <ActionForm action={registerStaffAction} submitLabel="Register and send welcome email" pendingLabel="Registering…" className="mt-4">
           <label htmlFor="reg-name" className="block text-sm">Full name</label>
@@ -118,14 +119,14 @@ async function Content({ search }: { search: Search }) {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-lg font-semibold">Team ({team.length})</h2>
+        <h2 className="section-title">Team ({team.length})</h2>
         <ul className="mt-4 grid max-w-3xl gap-4">{team.map((m) => <Person key={m.id} m={m} />)}</ul>
       </section>
 
-      <section className="mt-10 max-w-2xl rounded-xl border border-line bg-surface p-6">
-        <h2 className="text-lg font-semibold">Check the email service</h2>
+      <section className="mt-10 max-w-2xl card p-6">
+        <h2 className="section-title">Check the email service</h2>
         <p className="mt-1 text-sm text-muted">Sends one test email to your own address ({staff.email}), so you can confirm that the sending domain works before inviting anyone.</p>
-        <ActionForm action={sendTestEmailAction} submitLabel="Send a test email to me" pendingLabel="Sending…" buttonClassName="mt-3 rounded-md border border-line px-4 py-2.5 text-sm font-medium hover:border-ink disabled:opacity-60"><span /></ActionForm>
+        <ActionForm action={sendTestEmailAction} submitLabel="Send a test email to me" pendingLabel="Sending…" buttonClassName="btn btn-secondary btn-sm mt-3"><span /></ActionForm>
       </section>
     </>
   );
@@ -134,9 +135,9 @@ async function Content({ search }: { search: Search }) {
 export default function TeamPage({ searchParams }: { searchParams: Search }) {
   return (
     <StaffShell signedIn>
-      <h1 className="mb-2 text-3xl font-semibold tracking-tight">Team</h1>
+      <h1 className="mb-2 page-title">Team</h1>
       <p className="mb-6 max-w-2xl text-muted">Who may do what, in which door. Only admins see this page.</p>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <Suspense fallback={<TableSkeleton />}>
         <Content search={searchParams} />
       </Suspense>
     </StaffShell>

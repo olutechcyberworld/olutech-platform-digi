@@ -5,7 +5,7 @@ import { getMessages } from "@/lib/i18n";
 import { requestRefundAction, withdrawRefundAction, type RefundState } from "./settlement-actions";
 
 const initial: RefundState = { status: "idle" };
-const field = "mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5";
+const field = "field";
 
 export function RefundForm({ reference }: { reference: string }) {
   const m = getMessages().services.request.settle;
@@ -35,11 +35,11 @@ export function RefundForm({ reference }: { reference: string }) {
 
       <p className="text-sm text-muted">{m.refundPrivacy}</p>
 
-      {state.status === "rejected" && <p role="alert" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.rejections[state.code]}</p>}
-      {state.status === "signin" && <p role="alert" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.signIn}</p>}
-      {state.status === "ok" && <p role="status" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.refundSent}</p>}
+      {state.status === "rejected" && <p role="alert" className="notice">{m.rejections[state.code]}</p>}
+      {state.status === "signin" && <p role="alert" className="notice">{m.signIn}</p>}
+      {state.status === "ok" && <p role="status" className="notice">{m.refundSent}</p>}
 
-      <button type="submit" disabled={pending} className="rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-primary">
         {pending ? m.refundSending : m.refundSubmit}
       </button>
     </form>
@@ -52,9 +52,9 @@ export function WithdrawButton({ reference }: { reference: string }) {
   return (
     <form action={formAction} className="mt-4">
       <input type="hidden" name="reference" value={reference} />
-      {state.status === "rejected" && <p role="alert" className="mb-3 rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.rejections[state.code]}</p>}
-      {state.status === "signin" && <p role="alert" className="mb-3 rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.signIn}</p>}
-      <button type="submit" disabled={pending} className="rounded-md border border-ink px-4 py-2.5 text-sm font-medium disabled:opacity-60">
+      {state.status === "rejected" && <p role="alert" className="mb-3 notice">{m.rejections[state.code]}</p>}
+      {state.status === "signin" && <p role="alert" className="mb-3 notice">{m.signIn}</p>}
+      <button type="submit" disabled={pending} className="btn btn-secondary btn-sm">
         {pending ? m.withdrawing : m.withdraw}
       </button>
     </form>

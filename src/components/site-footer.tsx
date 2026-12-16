@@ -1,15 +1,20 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-mark";
 import { getMessages } from "@/lib/i18n";
 
 export function SiteFooter() {
   const m = getMessages();
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-muted">
-        <span>{m.brand}</span>
-        <nav className="flex gap-5" aria-label="Legal">
-          <Link href="/terms" className="underline underline-offset-4">Terms</Link>
-          <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
+    <footer className="band-forest">
+      <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr] md:items-end">
+        <div>
+          <BrandLogo width={132} />
+          <p className="mt-6 max-w-[18ch] font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{m.tagline}</p>
+          <p className="mt-4 text-sm text-on-forest-muted">{m.brand}</p>
+        </div>
+        <nav className="flex gap-6 text-sm font-medium md:justify-end" aria-label={m.nav.legal}>
+          <Link href="/terms" className="link">Terms</Link>
+          <Link href="/privacy" className="link">Privacy</Link>
         </nav>
       </div>
     </footer>

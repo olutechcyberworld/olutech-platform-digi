@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Terms of use" };
 export default function Page() {
   return (
     <PageShell>
-      <h1 className="text-3xl font-semibold tracking-tight">Terms of use</h1>
-      <p className="mt-4 max-w-[60ch] rounded-md border border-line bg-surface px-4 py-3 text-sm">
+      <h1 className="page-title">Terms of use</h1>
+      <p className="mt-4 max-w-[60ch] notice">
         Draft placeholder. This page has not been reviewed by a legal adviser and will be replaced before any service opens.
       </p>
       <p className="mt-6 max-w-[60ch] text-muted">

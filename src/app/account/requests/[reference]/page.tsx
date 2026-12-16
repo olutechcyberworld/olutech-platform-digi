@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageShell } from "@/components/page-shell";
+import Link from "next/link";
+import { CopyButton } from "@/components/copy-button";
+import { Icon } from "@/components/icons";
+import { ProgressRail } from "@/components/progress-rail";
+import { Receipt } from "@/components/receipt";
+import { RequestSkeleton } from "@/components/skeletons";
+import { StatusBadge } from "@/components/status-badge";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { formatLagos, toLagosInput } from "@/lib/dates";
 import { maskEmail } from "@/lib/delivery/mask";
@@ -11,7 +17,9 @@ import { getMessages } from "@/lib/i18n";
 import { fill } from "@/lib/i18n/fill";
 import { formatMinor, minorToNairaInput } from "@/lib/money";
 import { bankDetailsFromConfig } from "@/lib/payments/bank-details";
+import { stepsFinished, trackStates, TRACK_STEPS } from "@/lib/requests/track";
 import { fileQuestions, loadTicketService, type FileQuestion, type TicketService } from "@/lib/services/ticket-service";
+import { statusLabel, statusTone, type StatusTone } from "@/lib/status";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { turnaroundDue } from "@/lib/workflow/definition";
 import { ClaimForm } from "./claim-form";
@@ -102,65 +110,86 @@ async function RequestStatus({ params }: { params: Params }) {
     bank = method?.active ? bankDetailsFromConfig(method.config) : null;
   }
 
+  // The headline words are the customer's own: waiting for payment, or checking it, before the plain ticket status.
+  const headline = payment?.status === "pending" ? m.awaitingPayment : payment?.status === "awaiting_confirmation" ? m.checkingPayment : statusLabel(String(ticket.status));
+  const headlineTone: StatusTone = payment?.status === "underpaid" ? "warn" : statusTone(payment?.status === "pending" || payment?.status === "awaiting_confirmation" ? "pending" : String(ticket.status));
+  const finished = stepsFinished({ ticketStatus: String(ticket.status), paymentStatus: payment?.status, purged });
+
+  const rail = finished === null ? null : TRACK_STEPS.map((key, i) => ({
+    key,
+    label: m.track[key],
+    state: trackStates(finished)[i],
+    detail: key === "preparing" && trackStates(finished)[i] === "current" && expected ? fill(d.expected, { date: formatLagos(expected.toISOString()) }) : undefined,
+  }));
+  const total = payment ? Number(payment.amount_expected_minor) : lines.reduce((sum, l) => sum + Number(l.amount_minor), 0);
+  const currency = payment?.currency ?? lines[0]?.currency ?? "NGN";
+
   return (
     <>
-      <p className="text-muted">{m.reference}: <span className="font-mono text-ink">{ticket.reference}</span></p>
-      <p className="mt-1 text-sm text-muted">{m.status}: {payment?.status === "pending" ? m.awaitingPayment : payment?.status === "awaiting_confirmation" ? m.checkingPayment : String(ticket.status).replaceAll("_", " ")}</p>
+      <Link href="/account" className="link inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="back" size={16} />{m.yourRequests}</Link>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h1 className="font-mono text-3xl font-semibold tracking-wider sm:text-4xl">{ticket.reference}</h1>
+        <StatusBadge tone={headlineTone}>{headline}</StatusBadge>
+      </div>
+      <p className="mt-2 text-muted">{ticket.summary ? `${ticket.summary}. ` : ""}{fill(m.placedOn, { date: formatLagos(ticket.created_at as string) })}</p>
 
-      {lines.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">{m.linesHeading}</h2>
-          <ul className="mt-2 max-w-md divide-y divide-line text-sm">
-            {lines.map((l, i) => (
-              <li key={i} className="flex justify-between gap-4 py-2">
-                <span>{l.description}{l.quantity > 1 ? ` × ${l.quantity}` : ""}</span>
-                <span>{formatMinor(Number(l.amount_minor), l.currency)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {rail && (
+        <div className="stack-card rise mt-8 p-6 sm:p-7">
+          <ProgressRail steps={rail} label={m.track.heading} />
+        </div>
       )}
 
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-10">
+      <div className="next-step grid min-w-0 gap-6">
       {payment && payment.status === "underpaid" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.heading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{s.heading}</h2>
           <p className="mt-2 text-sm">{fill(s.summary, { received: formatMinor(received, payment.currency), due: formatMinor(Number(payment.amount_expected_minor), payment.currency), shortfall: formatMinor(shortfall, payment.currency) })}</p>
           {topUpOpen && payment.settle_by && <p className="mt-2 text-sm text-muted">{fill(s.chooseBy, { date: formatLagos(payment.settle_by) })}</p>}
         </section>
       )}
 
       {payment && (awaitingMoney || topUpOpen) && (
-        <section className="mt-8 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{topUpOpen ? s.topUpHeading : m.payHeading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{topUpOpen ? s.topUpHeading : m.payHeading}</h2>
           {topUpOpen && <p className="mt-2 text-sm text-muted">{fill(s.topUpIntro, { shortfall: formatMinor(shortfall, payment.currency) })}</p>}
-          <dl className="mt-4 space-y-3 text-sm">
-            <div><dt className="text-muted">{m.payAmount}</dt><dd className="text-xl font-semibold">{formatMinor(topUpOpen ? shortfall : Number(payment.amount_expected_minor), payment.currency)}</dd></div>
-            <div><dt className="text-muted">{m.payReference}</dt><dd className="font-mono text-base">{payment.reference}</dd><dd className="mt-1 text-muted">{m.payReferenceHelp}</dd></div>
-            {payment.expires_at && payment.status === "pending" && <div><dt className="text-muted">{m.payBy}</dt><dd>{formatLagos(payment.expires_at)}</dd></div>}
+          <ul className="mt-5 divide-y divide-dashed divide-line text-sm">
+            <li className="flex flex-wrap items-center justify-between gap-3 pb-4">
+              <p><span className="block text-muted">{m.payAmount}</span><span className="block font-mono text-3xl font-semibold tabular-nums">{formatMinor(topUpOpen ? shortfall : Number(payment.amount_expected_minor), payment.currency)}</span></p>
+              <CopyButton value={minorToNairaInput(topUpOpen ? shortfall : Number(payment.amount_expected_minor))} label={m.copyAmount} done={m.copied} />
+            </li>
             {bank && (
               <>
-                <div><dt className="text-muted">{m.bankName}</dt><dd>{bank.bankName}</dd></div>
-                <div><dt className="text-muted">{m.accountName}</dt><dd>{bank.accountName}</dd></div>
-                <div><dt className="text-muted">{m.accountNumber}</dt><dd className="font-mono text-base">{bank.accountNumber}</dd></div>
+                <li className="py-3"><span className="block text-muted">{m.bankName}</span><span className="block font-semibold">{bank.bankName}</span></li>
+                <li className="py-3"><span className="block text-muted">{m.accountName}</span><span className="block font-semibold">{bank.accountName}</span></li>
+                <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <p><span className="block text-muted">{m.accountNumber}</span><span className="block font-mono text-xl font-semibold tracking-wider">{bank.accountNumber}</span></p>
+                  <CopyButton value={bank.accountNumber} label={m.copyNumber} done={m.copied} />
+                </li>
               </>
             )}
-          </dl>
-          {!bank && <p role="note" className="mt-4 rounded-md border border-line px-3 py-2 text-sm">{ticket.is_test ? m.testNotice : m.noDetails}</p>}
+            <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <p><span className="block text-muted">{m.payReference}</span><span className="block font-mono text-xl font-semibold tracking-wider">{payment.reference}</span><span className="mt-1 block max-w-[40ch] text-muted">{m.payReferenceHelp}</span></p>
+              <CopyButton value={payment.reference} label={m.copyReference} done={m.copied} />
+            </li>
+            {payment.expires_at && payment.status === "pending" && <li className="pt-3"><span className="block text-muted">{m.payBy}</span><span className="block font-semibold">{formatLagos(payment.expires_at)}</span></li>}
+          </ul>
+          {!bank && <p role="note" className="notice mt-4">{ticket.is_test ? m.testNotice : m.noDetails}</p>}
           {bank && <p className="mt-4 text-sm text-muted">{m.confirmNote}</p>}
         </section>
       )}
 
       {payment && payment.status === "pending" && (
-        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.heading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{m.claim.heading}</h2>
           <p className="mt-2 text-sm text-muted">{m.claim.intro}</p>
           <ClaimForm reference={ticket.reference} updating={false} defaults={{ senderName: "", amount: minorToNairaInput(Number(payment.amount_expected_minor)), transferredAt: "" }} />
         </section>
       )}
 
       {payment && payment.status === "awaiting_confirmation" && (
-        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.awaitingHeading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{m.claim.awaitingHeading}</h2>
           <p className="mt-2 text-sm text-muted">{m.claim.awaitingBody}</p>
           <h3 className="mt-5 text-base font-semibold">{m.claim.sentHeading}</h3>
           <p className="mt-1 text-sm text-muted">{m.claim.sentNote}</p>
@@ -177,16 +206,16 @@ async function RequestStatus({ params }: { params: Params }) {
       )}
 
       {payment && topUpOpen && !payment.topup_claimed_at && (
-        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.heading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{m.claim.heading}</h2>
           <p className="mt-2 text-sm text-muted">{m.claim.intro}</p>
           <ClaimForm reference={ticket.reference} updating={false} topUp defaults={{ senderName: "", amount: minorToNairaInput(shortfall), transferredAt: "" }} />
         </section>
       )}
 
       {payment && topUpOpen && payment.topup_claimed_at && (
-        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.topUpAwaitingHeading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{s.topUpAwaitingHeading}</h2>
           <p className="mt-2 text-sm text-muted">{s.topUpAwaitingBody}</p>
           <h3 className="mt-5 text-base font-semibold">{m.claim.sentHeading}</h3>
           <p className="mt-1 text-sm text-muted">{m.claim.sentNote}</p>
@@ -204,16 +233,16 @@ async function RequestStatus({ params }: { params: Params }) {
       )}
 
       {payment && topUpOpen && (
-        <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.refundHeading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{s.refundHeading}</h2>
           <p className="mt-2 text-sm text-muted">{fill(s.refundIntro, { received: formatMinor(received, payment.currency) })}</p>
           <RefundForm reference={ticket.reference} />
         </section>
       )}
 
       {payment && payment.status === "underpaid" && refundOpen && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.requestedHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{s.requestedHeading}</h2>
           <p className="mt-2 text-sm">{fill(s.requestedBody, { amount: formatMinor(received, payment.currency) })}</p>
           <p className="mt-2 text-sm text-muted">{s.changedMind}</p>
           <WithdrawButton reference={ticket.reference} />
@@ -221,44 +250,44 @@ async function RequestStatus({ params }: { params: Params }) {
       )}
 
       {payment && payment.status === "refunded" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.refundedHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{s.refundedHeading}</h2>
           <p className="mt-2 text-sm">{fill(s.refundedBody, { amount: formatMinor(received, payment.currency) })}</p>
         </section>
       )}
 
       {payment && (payment.status === "paid" || payment.status === "overpaid") && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.paidHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{m.claim.paidHeading}</h2>
           <p className="mt-2 text-sm">{m.claim.paidBody}</p>
           {payment.status === "overpaid" && <p className="mt-2 text-sm text-muted">{m.claim.overpaidBody}</p>}
         </section>
       )}
 
       {payment && closedUnsettled && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{s.closedHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{s.closedHeading}</h2>
           <p className="mt-2 text-sm">{s.closedBody}</p>
         </section>
       )}
 
       {payment && payment.status === "expired" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{m.claim.expiredHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{m.claim.expiredHeading}</h2>
           <p className="mt-2 text-sm">{m.claim.expiredBody}</p>
         </section>
       )}
 
       {purged && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{d.purgedHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{d.purgedHeading}</h2>
           <p className="mt-2 text-sm">{d.purgedBody}</p>
         </section>
       )}
 
       {!purged && questions.length > 0 && (uploadsOpen || uploads.length > 0) && (
-        <section className="mt-8 max-w-xl rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{f.heading}</h2>
+        <section className="card p-6">
+          <h2 className="section-title">{f.heading}</h2>
           {uploadsOpen ? <p className="mt-2 text-sm text-muted">{f.intro}</p> : <p className="mt-2 text-sm text-muted">{f.closed}</p>}
           <ul className="mt-4 space-y-6">
             {questions.map((q) => {
@@ -289,58 +318,63 @@ async function RequestStatus({ params }: { params: Params }) {
       )}
 
       {!purged && ticket.status === "in_progress" && stage === "paid" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{d.workingHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{d.workingHeading}</h2>
           <p className="mt-2 text-sm">{fill(d.workingBody, { email: to })}</p>
           {expected && <p className="mt-2 text-sm text-muted">{fill(d.expected, { date: formatLagos(expected.toISOString()) })}</p>}
         </section>
       )}
 
       {!purged && ticket.status === "in_progress" && stage === "revision" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{d.revisionHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{d.revisionHeading}</h2>
           <p className="mt-2 text-sm">{fill(d.revisionBody, { email: to })}</p>
         </section>
       )}
 
       {!purged && ticket.status === "delivered" && (
         <>
-          <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-            <h2 className="text-lg font-semibold">{d.sentHeading}</h2>
+          <section role="status" className="card p-6">
+            <h2 className="section-title">{d.sentHeading}</h2>
             <p className="mt-2 text-sm">{fill(d.sentBody, { email: to })}</p>
             {ticket.purge_due_at && <p className="mt-2 text-sm text-muted">{fill(d.deleteOn, { date: formatLagos(ticket.purge_due_at) })}</p>}
           </section>
-          <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-            <h2 className="text-lg font-semibold">{d.changeHeading}</h2>
+          <section className="card p-6">
+            <h2 className="section-title">{d.changeHeading}</h2>
             <RevisionForm reference={ticket.reference} remaining={remaining} />
           </section>
-          <section className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-            <h2 className="text-lg font-semibold">{d.confirmHeading}</h2>
+          <section className="card p-6">
+            <h2 className="section-title">{d.confirmHeading}</h2>
             <ConfirmForm reference={ticket.reference} />
           </section>
         </>
       )}
 
       {!purged && ticket.status === "completed" && (
-        <section role="status" className="mt-6 max-w-md rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-lg font-semibold">{d.doneHeading}</h2>
+        <section role="status" className="card p-6">
+          <h2 className="section-title">{d.doneHeading}</h2>
           {ticket.purge_due_at && <p className="mt-2 text-sm">{fill(d.doneBody, { date: formatLagos(ticket.purge_due_at) })}</p>}
         </section>
       )}
+      </div>
+      <aside aria-label={m.linesHeading} className="lg:sticky lg:top-8">
+        <Receipt
+          heading={m.reference}
+          reference={ticket.reference}
+          totalLabel={m.receiptTotal}
+          total={formatMinor(total, currency)}
+          lines={lines.map((l, i) => ({ key: String(i), text: `${l.description}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`, amount: formatMinor(Number(l.amount_minor), l.currency) }))}
+        />
+      </aside>
+      </div>
     </>
   );
 }
 
 export default function RequestStatusPage({ params }: { params: Params }) {
-  const m = getMessages().services.request;
   return (
-    <PageShell>
-      <h1 className="text-3xl font-semibold tracking-tight">{m.title}</h1>
-      <div className="mt-2">
-        <Suspense fallback={<p className="text-muted">Loading…</p>}>
-          <RequestStatus params={params} />
-        </Suspense>
-      </div>
-    </PageShell>
+    <Suspense fallback={<RequestSkeleton />}>
+      <RequestStatus params={params} />
+    </Suspense>
   );
 }

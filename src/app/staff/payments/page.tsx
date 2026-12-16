@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/staff/action-form";
+import { TableSkeleton } from "@/components/skeletons";
 import { StaffShell } from "@/components/staff-shell";
+import { StatusBadge } from "@/components/status-badge";
 import { formatLagos, lagosToday, toLagosInput } from "@/lib/dates";
 import { formatMinor, minorToNairaInput } from "@/lib/money";
 import { requireStaff } from "@/lib/staff/context";
+import { statusLabel } from "@/lib/status";
 import { staffErrorMessage } from "@/lib/staff/messages";
 import { loadQueue, loadRefundQueue, loadUnmatchedCredits, StaffDbError, type QueueRow, type RefundQueueRow, type UnmatchedCredit } from "@/lib/staff/payments-db";
 import { confirmPaymentAction, confirmTopupAction, recordCreditAction, reopenPaymentAction } from "./actions";
@@ -23,7 +26,7 @@ const DONE: Record<string, string> = {
   reopened: "Payment reopened with a fresh payment window. The reason is in the audit log.",
 };
 
-const field = "mt-1 w-full rounded-md border border-line bg-surface px-3 py-2";
+const field = "field";
 
 function creditLabel(c: UnmatchedCredit, expected: number): string {
   const rel = c.amount_minor === expected ? "matches the amount" : c.amount_minor < expected ? "less than due" : "more than due";
@@ -46,10 +49,10 @@ function PaymentCard({ row, credits, me }: { row: QueueRow; credits: UnmatchedCr
   const claimedGap = row.amount_claimed_minor !== null && row.amount_claimed_minor !== row.amount_expected_minor;
 
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
+    <li className="card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-mono text-base">{row.ticket_reference} <span className="text-muted">· {row.payment_reference}</span></p>
-        <p className="text-sm text-muted">{row.status.replaceAll("_", " ")}{row.is_test ? " · TEST" : ""}</p>
+        <p className="flex items-center gap-2"><StatusBadge status={row.status}>{statusLabel(row.status)}</StatusBadge>{row.is_test && <span className="chip">test</span>}</p>
       </div>
       <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
         <div><dt className="text-muted">Amount due</dt><dd className="font-semibold">{formatMinor(row.amount_expected_minor, row.currency)}</dd></div>
@@ -59,7 +62,7 @@ function PaymentCard({ row, credits, me }: { row: QueueRow; credits: UnmatchedCr
         {row.sender_name && (row.status !== "underpaid" || row.topup_claimed_at !== null) && <div><dt className="text-muted">Sender name given</dt><dd>{row.sender_name}</dd></div>}
         {row.claimed_paid_at && (row.status !== "underpaid" || row.topup_claimed_at !== null) && <div><dt className="text-muted">Sent at</dt><dd>{formatLagos(row.claimed_paid_at)}</dd></div>}
         {row.expires_at && row.status !== "underpaid" && <div><dt className="text-muted">{row.status === "expired" ? "Expired at" : "Payment window ends"}</dt><dd>{formatLagos(row.expires_at)}{row.claim_overdue ? " (passed)" : ""}</dd></div>}
-        {row.claim_overdue && <div className="sm:col-span-2"><dt className="sr-only">Overdue</dt><dd className="rounded-md border border-line px-3 py-2 text-muted">The payment window has passed, but the customer says they have paid, so this request has not expired. Please check the bank account and confirm or reply to the customer.</dd></div>}
+        {row.claim_overdue && <div className="sm:col-span-2"><dt className="sr-only">Overdue</dt><dd className="notice text-muted" role="note">The payment window has passed, but the customer says they have paid, so this request has not expired. Please check the bank account and confirm or reply to the customer.</dd></div>}
         {row.status === "underpaid" && (
           <>
             <div><dt className="text-muted">Received so far</dt><dd>{formatMinor(row.amount_received_minor ?? 0, row.currency)}</dd></div>
@@ -153,23 +156,23 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {done && DONE[done] && <p role="status" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{DONE[done]}</p>}
-      {failure && <p role="alert" className="mb-6 rounded-md border border-line bg-surface px-4 py-3 text-sm">{failure}</p>}
+      {done && DONE[done] && <p role="status" className="mb-6 notice">{DONE[done]}</p>}
+      {failure && <p role="alert" className="mb-6 notice">{failure}</p>}
 
       {groups.map((g) => g.rows.length > 0 && (
         <section key={g.title} className="mb-10">
-          <h2 className="text-lg font-semibold">{g.title} <span className="font-normal text-muted">({g.rows.length})</span></h2>
+          <h2 className="section-title">{g.title} <span className="font-normal text-muted">({g.rows.length})</span></h2>
           {g.hint && <p className="mt-1 text-sm text-muted">{g.hint}</p>}
           <ul className="mt-4 space-y-4">{g.rows.map((r) => <PaymentCard key={r.payment_id} row={r} credits={credits} me={{ id: staff.id, role: staff.role }} />)}</ul>
         </section>
       ))}
       {staff.role === "admin" && refunds.length > 0 && (
         <section className="mb-10">
-          <h2 className="text-lg font-semibold">Refunds to pay <span className="font-normal text-muted">({refunds.length})</span></h2>
+          <h2 className="section-title">Refunds to pay <span className="font-normal text-muted">({refunds.length})</span></h2>
           <p className="mt-1 text-sm text-muted">Customers who chose a refund of an underpayment. Only an admin can see the account and record the payment.</p>
           <ul className="mt-4 space-y-4">
             {refunds.map((r) => (
-              <li key={r.refund_id} className="rounded-xl border border-line bg-surface p-5">
+              <li key={r.refund_id} className="card p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="font-mono text-base">{r.ticket_reference} <span className="text-muted">· {r.payment_reference}</span></p>
                   <p className="text-sm text-muted">{r.is_test ? "TEST" : "refund requested"}</p>
@@ -186,8 +189,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       )}
       {!failure && queue.length === 0 && <p className="mb-10 text-muted">Nothing is waiting. Payments appear here when customers submit requests.</p>}
 
-      <section className="mb-10 max-w-xl rounded-xl border border-line bg-surface p-5">
-        <h2 className="text-lg font-semibold">Record a bank credit</h2>
+      <section className="mb-10 max-w-xl card p-5">
+        <h2 className="section-title">Record a bank credit</h2>
         <p className="mt-1 text-sm text-muted">Copy it from the bank statement, exactly as the bank shows it. Then confirm the payment it belongs to.</p>
         <ActionForm action={recordCreditAction} submitLabel="Record credit" pendingLabel="Recording…" className="mt-4 space-y-3">
           <div>
@@ -214,12 +217,12 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       </section>
 
       <section className="mb-10">
-        <h2 className="text-lg font-semibold">Unmatched bank credits <span className="font-normal text-muted">({credits.length})</span></h2>
+        <h2 className="section-title">Unmatched bank credits <span className="font-normal text-muted">({credits.length})</span></h2>
         {credits.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Every recorded credit has been matched to a payment.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-left text-sm">
+            <table className="data-table min-w-[32rem]">
               <thead className="text-muted"><tr><th className="py-2 pr-4 font-medium">Amount</th><th className="py-2 pr-4 font-medium">Time</th><th className="py-2 pr-4 font-medium">Sender</th><th className="py-2 font-medium">Bank reference</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {credits.map((c) => (
@@ -237,8 +240,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 export default function PaymentsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <StaffShell signedIn>
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight">Payments</h1>
-      <Suspense fallback={<p className="text-muted">Loading…</p>}>
+      <h1 className="mb-6 page-title">Payments</h1>
+      <Suspense fallback={<TableSkeleton />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </StaffShell>

@@ -14,7 +14,7 @@ export function ClaimForm({ reference, defaults, updating, topUp = false }: Prop
   const settle = getMessages().services.request.settle;
   const [state, formAction, pending] = useActionState(claimPaymentAction, initial);
   const fieldErrors = state.status === "invalid" ? state.errors : {};
-  const field = "mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5";
+  const field = "field";
   const error = (key: keyof typeof fieldErrors) => (fieldErrors[key] ? m.fieldErrors[fieldErrors[key]!] : null);
 
   return (
@@ -43,11 +43,11 @@ export function ClaimForm({ reference, defaults, updating, topUp = false }: Prop
         {error("transferredAt") && <p id="transferredAt-error" role="alert" className="mt-1 text-sm text-ink">{error("transferredAt")}</p>}
       </div>
 
-      {state.status === "rejected" && <p role="alert" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.rejections[state.code]}</p>}
-      {state.status === "signin" && <p role="alert" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.signIn}</p>}
-      {state.status === "ok" && <p role="status" className="rounded-md border border-line bg-paper px-3 py-2 text-sm">{m.saved}</p>}
+      {state.status === "rejected" && <p role="alert" className="notice">{m.rejections[state.code]}</p>}
+      {state.status === "signin" && <p role="alert" className="notice">{m.signIn}</p>}
+      {state.status === "ok" && <p role="status" className="notice">{m.saved}</p>}
 
-      <button type="submit" disabled={pending} className="rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-primary">
         {pending ? m.saving : topUp ? (updating ? settle.topUpUpdate : settle.topUpSubmit) : updating ? m.update : m.submit}
       </button>
     </form>

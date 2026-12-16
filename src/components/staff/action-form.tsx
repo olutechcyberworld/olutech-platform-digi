@@ -22,8 +22,8 @@ export function ActionForm({
   return (
     <form action={formAction} className={className} noValidate>
       {children}
-      {state.status === "error" && <p role="alert" className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm">{state.message}</p>}
-      <button type="submit" disabled={pending} className={buttonClassName ?? "mt-3 rounded-md bg-signal px-4 py-2.5 text-sm font-medium text-on-signal hover:opacity-90 disabled:opacity-60"}>
+      {state.status === "error" && <p role="alert" className="mt-3 notice">{state.message}</p>}
+      <button type="submit" disabled={pending} aria-busy={pending} className={buttonClassName ?? "mt-3 btn btn-primary btn-sm"}>
         {pending ? pendingLabel : submitLabel}
       </button>
     </form>

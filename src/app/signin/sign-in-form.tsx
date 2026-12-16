@@ -11,16 +11,18 @@ export function SignInForm({ next, error, emailLinkEnabled }: Props) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [googleFailed, setGoogleFailed] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   async function signInWithGoogle() {
     setGoogleFailed(false);
+    setGoogleBusy(true);
     const supabase = createClient();
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo },
     });
-    if (oauthError) setGoogleFailed(true);
+    if (oauthError) { setGoogleFailed(true); setGoogleBusy(false); }
   }
 
   async function sendLink(event: React.SyntheticEvent<HTMLFormElement>) {
@@ -38,9 +40,9 @@ export function SignInForm({ next, error, emailLinkEnabled }: Props) {
     error === "callback" ? m.errorCallback : googleFailed || status === "failed" ? m.errorGeneric : null;
 
   return (
-    <div className="max-w-md">
+    <div className="stack-card w-full max-w-md p-6 sm:p-9">
       {message && (
-        <p role="alert" className="mb-5 rounded-md border border-line bg-surface px-4 py-3 text-sm">
+        <p role="alert" className="mb-5 notice">
           {message}
         </p>
       )}
@@ -48,7 +50,8 @@ export function SignInForm({ next, error, emailLinkEnabled }: Props) {
       <button
         type="button"
         onClick={signInWithGoogle}
-        className="w-full rounded-md bg-signal px-5 py-3 text-base font-medium text-on-signal hover:opacity-90"
+        aria-busy={googleBusy}
+        className="btn btn-primary press w-full"
       >
         {m.google}
       </button>
@@ -66,12 +69,13 @@ export function SignInForm({ next, error, emailLinkEnabled }: Props) {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2.5"
+            className="field"
           />
           <button
             type="submit"
             disabled={status === "sending"}
-            className="mt-3 rounded-md border border-ink px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+            aria-busy={status === "sending"}
+            className="btn btn-secondary btn-sm press mt-3"
           >
             {m.emailButton}
           </button>

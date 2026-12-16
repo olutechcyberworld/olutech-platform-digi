@@ -6,7 +6,7 @@ import { formatMinor } from "@/lib/money";
 import { recordRefundPaidAction, revealRefundAccountAction, type RefundRevealState } from "./actions";
 
 const idle: RefundRevealState = { status: "idle" };
-const field = "mt-1 w-full rounded-md border border-line bg-surface px-3 py-2";
+const field = "field";
 
 /**
  * Pays one refund. The account is shown only after the admin asks, which the database logs, and only on this screen.
@@ -38,7 +38,7 @@ export function RefundPanel({ refundId, hasDetails }: { refundId: string; hasDet
           <input id={`bankref-${refundId}`} name="bankReference" type="text" maxLength={80} autoComplete="off" className={field} />
           <p className="mt-2 text-sm text-muted">Send the money from the bank first, then record it here. The customer&rsquo;s account details are deleted when you record it, and the request is closed.</p>
         </ActionForm>
-        <button type="button" onClick={() => setHidden(true)} className="mt-3 rounded-md border border-ink px-4 py-2 text-sm font-medium">Hide the account</button>
+        <button type="button" onClick={() => setHidden(true)} className="mt-3 btn btn-secondary btn-sm">Hide the account</button>
       </div>
     );
   }
@@ -47,8 +47,8 @@ export function RefundPanel({ refundId, hasDetails }: { refundId: string; hasDet
     <form action={(fd) => { setHidden(false); action(fd); }} className="mt-4 max-w-md border-t border-line pt-4">
       <input type="hidden" name="refundId" value={refundId} />
       <p className="text-sm text-muted">The customer&rsquo;s bank account is held back. Opening it is recorded with your name.</p>
-      {state.status === "error" && <p role="alert" className="mt-3 rounded-md border border-line bg-paper px-3 py-2 text-sm">{state.message}</p>}
-      <button type="submit" disabled={pending} className="mt-3 rounded-md bg-signal px-4 py-2.5 text-sm font-medium text-on-signal hover:opacity-90 disabled:opacity-60">{pending ? "Opening…" : "Show the account to pay"}</button>
+      {state.status === "error" && <p role="alert" className="mt-3 notice">{state.message}</p>}
+      <button type="submit" disabled={pending} className="mt-3 btn btn-primary btn-sm">{pending ? "Opening…" : "Show the account to pay"}</button>
     </form>
   );
 }
