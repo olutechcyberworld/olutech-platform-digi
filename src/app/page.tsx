@@ -6,6 +6,7 @@ import { PageShell } from "@/components/page-shell";
 import { PendingMark } from "@/components/pending-link";
 import { DOORS } from "@/lib/brand";
 import { getMessages } from "@/lib/i18n";
+import { doorUrl, siteEnv } from "@/lib/sites";
 
 export default function Home() {
   const m = getMessages();
@@ -48,7 +49,7 @@ export default function Home() {
           <ul className="mt-12 grid gap-6 md:grid-cols-2">
             {DOORS.map((d) => (
               <li key={d.slug} className="min-w-0">
-                <Link href={d.href} className={`group flex h-full min-h-[21rem] flex-col justify-between gap-10 rounded-card border border-line p-7 transition-[transform,border-color] duration-300 hover:border-ink sm:p-9 ${d.slug === "cafe" ? "bg-mint" : "bg-surface"}`}>
+                <Link href={doorUrl(d.slug, siteEnv())} className={`group flex h-full min-h-[21rem] flex-col justify-between gap-10 rounded-card border border-line p-7 transition-[transform,border-color] duration-300 hover:border-ink sm:p-9 ${d.slug === "cafe" ? "bg-mint" : "bg-surface"}`}>
                   <div>
                     <div className="flex items-start justify-between gap-6">
                       <h3 className="font-display text-3xl font-bold leading-tight tracking-tight">{m.doors[d.slug].name}</h3>

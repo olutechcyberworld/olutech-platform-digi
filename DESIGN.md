@@ -102,7 +102,10 @@ Every screen uses one of these. Do not make a fifth.
 | Screen | Layout | Built from |
 | --- | --- | --- |
 | `/` | A (bleed) | `HeroTicket`, `BrandArc`, door tiles, numbered line, FAQ, closing band |
-| `/cafe`, `/research`, `/services` | A | service tiles, `DoorSkeleton`, `NotYetOpen` |
+| `/cafe`, `/research` | A (bleed) | `DoorSite`: forest hero with a panel card, a ruled list of what we do (rows, not tiles), a ruled "where the line is" band, the numbered line, a forest "what to expect" band, FAQ, closing band. Static: no database call. On a door's own sub-domain this is the page at `/` |
+| `/services` | A | test accounts only: a card per door listing its services, those not open marked. Everyone else is redirected to `/` |
+| `NotYetOpen` | inside A | the brand message for a service that is not open; used by the service pages |
+| `not-found` (any address that does not exist) | A | "Are you lost?" card, home button, a button per door. A page, not a redirect |
 | `/services/[slug]` | A | scope column + sticky price card |
 | `/services/[slug]/request` | A + B | `RequestForm`, `Receipt`, `FormSkeleton` |
 | `/signin` | B | split screen, `SignInForm`, `AuthSkeleton` |
@@ -186,3 +189,14 @@ Do not add: stock photos, gradients as decoration, icons that only decorate, hov
 ## 13. Where things live
 
 `src/app/globals.css` (tokens, classes, keyframes) · `src/components/` (everything in section 7, plus the shells `page-shell`, `app-shell`, `staff-shell`) · `src/lib/status.ts` · `src/lib/requests/track.ts` · `src/lib/i18n/en.ts` · `public/brand/`.
+
+## 14. Added in patch 0015: the door sites
+
+A door's own page markets that door only, and says nothing about which of its services are open: a visitor learns that at the service itself (`NotYetOpen`). Every claim restates something the platform already does (section 10). Rules that came with it:
+
+- **One structure, two voices.** `DoorSite` renders both doors from `doorSites` in `en.ts`. A door that needs a different structure must say why here first.
+- **Lists of things that each have a sentence of their own are ruled rows, not tiles.** Tiles stay for the two doors on the home page and for the staff `Kpi`.
+- **The panel card in the hero is `stack-card` with no lift.** `lift` stays reserved for the queue ticket and the receipt.
+- **No uppercase labels, no numbers that are not a sequence, no icon that only decorates.** The list bullets are the two-pixel dot the home page already uses.
+- **No proof that does not exist.** No testimonials, counts, ratings, guarantees, countdowns or "limited" wording. A test fails the build if one appears, or if copy suggests an official standing (authorised, accredited, affiliated).
+- **Host names.** With a shared domain set, a door's sub-domain serves only its own page at `/`, and sends every other address to the main site, which is the one place a person signs in. The header and home page link to the doors' own addresses.

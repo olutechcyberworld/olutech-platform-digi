@@ -7,7 +7,7 @@ import { DOORS, type DoorSlug } from "@/lib/brand";
 export type TeamRole = "operator" | "reviewer";
 export type AccessItem = { role: TeamRole; door: 1 | 2 };
 
-export const DOOR_NAMES: Record<DoorSlug, string> = { cafe: "Digital cyber cafe", research: "Assisted research support" };
+export const DOOR_NAMES: Record<DoorSlug, string> = { cafe: "Digital Cafe", research: "Digital Research Desk" };
 export const ROLE_NAMES: Record<TeamRole, string> = { operator: "Operator", reviewer: "Reviewer" };
 
 export const LANGUAGES = [

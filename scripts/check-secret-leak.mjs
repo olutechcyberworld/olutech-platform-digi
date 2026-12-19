@@ -1,12 +1,35 @@
 // After `npm run build`, confirms that no real secret value appears anywhere in the build output.
-// Checks SUPABASE_SECRET_KEY (required) and, when they are set, the encryption keys and the email key.
-// Usage: SUPABASE_SECRET_KEY=... npm run check:leak
+// Run it with: npm run check:leak
+//
+// The values are read the way the build itself reads them: from the environment first, then from the same settings files
+// Next.js uses (.env.production.local, .env.local, .env.production, .env), so nothing has to be typed or exported first.
+// It checks SUPABASE_SECRET_KEY (required) and, when they are set, the encryption key, the staff proof key, the jobs secret and the
+// email key. It prints which secrets it checked, never their values.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const env = process.env;
+/** Reads KEY=value lines. Blank values count as not set. Surrounding quotes are removed. */
+function parseEnvFile(text) {
+  const out = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+    if (!m) continue; // a line that starts with # is a comment, and does not match the pattern above
+    const value = m[2].replace(/^(["'])(.*)\1$/, "$2");
+    if (value !== "") out[m[1]] = value;
+  }
+  return out;
+}
+
+const files = [".env.production.local", ".env.local", ".env.production", ".env"];
+const fromFiles = {};
+for (const f of files) {
+  if (!existsSync(f)) continue;
+  for (const [k, v] of Object.entries(parseEnvFile(readFileSync(f, "utf8")))) if (!(k in fromFiles)) fromFiles[k] = v; // the first file listed wins
+}
+const env = { ...fromFiles, ...Object.fromEntries(Object.entries(process.env).filter(([, v]) => typeof v === "string" && v !== "")) };
+
 if (!env.SUPABASE_SECRET_KEY || env.SUPABASE_SECRET_KEY.length < 20) {
-  console.error("Set SUPABASE_SECRET_KEY to the real value (or a realistic dummy) before running this check.");
+  console.error("SUPABASE_SECRET_KEY is missing or too short. Put the real value in .env.local (the same file the build reads) and run this again.");
   process.exit(2);
 }
 
@@ -41,3 +64,4 @@ if (leaked.size) {
   process.exit(1);
 }
 console.log(`OK: none of the ${secrets.length} secret value(s) set for this check appears in the build output.`);
+console.log(`Checked: ${secrets.map(([label]) => label).join(", ")}.`);

@@ -9,6 +9,28 @@ const validPublic = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_0123456789abcdef",
 };
 
+describe("the shared domain setting", () => {
+  const parse = (v: string | undefined) => parsePublicEnv({ ...validPublic, NEXT_PUBLIC_ROOT_DOMAIN: v }).NEXT_PUBLIC_ROOT_DOMAIN;
+  it("is optional, and blank means not set", () => {
+    expect(parse(undefined)).toBeUndefined();
+    expect(parse("")).toBeUndefined();
+    expect(parse("   ")).toBeUndefined();
+  });
+  it("takes a plain domain, tidied to lowercase", () => {
+    expect(parse("olutechworld.com")).toBe("olutechworld.com");
+    expect(parse(" OlutechWorld.COM ")).toBe("olutechworld.com");
+    expect(parse("example.co.ng")).toBe("example.co.ng");
+  });
+  it("refuses an address, a path, a port or anything that is not a domain, so a typo cannot send visitors elsewhere", () => {
+    for (const bad of ["https://olutechworld.com", "olutechworld.com/", "olutechworld.com:3000", "olutechworld", ".com", "olu tech.com", "-a.com", "a..com", "cafe.olutechworld.com/x"]) {
+      expect(() => parse(bad), bad).toThrow();
+    }
+  });
+  it("is in the example settings, blank", () => {
+    expect(readFileSync(".env.example", "utf8")).toMatch(/^NEXT_PUBLIC_ROOT_DOMAIN=$/m);
+  });
+});
+
 describe("public environment", () => {
   it("accepts a complete configuration and defaults the email link to off", () => {
     expect(parsePublicEnv(validPublic).NEXT_PUBLIC_ENABLE_EMAIL_LINK).toBe("false");

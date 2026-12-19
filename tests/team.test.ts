@@ -32,8 +32,8 @@ describe("the doors", () => {
 describe("roles and doors vocabulary", () => {
   it("offers every role in every door, and labels them for people", () => {
     expect(ACCESS_CHOICES.map(accessKey)).toEqual(["operator:1", "reviewer:1", "operator:2", "reviewer:2"]);
-    expect(accessLabel({ role: "operator", door: 1 })).toBe("Operator, Digital cyber cafe");
-    expect(doorName(2)).toBe("Assisted research support");
+    expect(accessLabel({ role: "operator", door: 1 })).toBe("Operator, Digital Cafe");
+    expect(doorName(2)).toBe("Digital Research Desk");
     expect(doorName(9)).toBe("Door 9");
     expect(sortAccess([{ role: "reviewer", door: 2 }, { role: "operator", door: 2 }, { role: "operator", door: 1 }]).map(accessKey)).toEqual(["operator:1", "operator:2", "reviewer:2"]);
   });
@@ -77,7 +77,7 @@ describe("the welcome email", () => {
   it("greets by first name, says what the person holds and how to sign in, with the staff sign-in address", () => {
     const m = mail();
     expect(m.text).toContain("Hello Ngozi,");
-    expect(m.text).toContain("- Operator, Digital cyber cafe.");
+    expect(m.text).toContain("- Operator, Digital Cafe.");
     expect(m.text).toContain("https://digitalhub.example.com/staff/signin");
     expect(m.text).toContain("ngozi@example.test");
     expect(m.text).toMatch(/authenticator/i);
@@ -101,7 +101,7 @@ describe("the welcome email", () => {
   });
   it("lists every role of a person who holds several", () => {
     const t = mail({ access: [{ role: "reviewer", door: 2 }, { role: "operator", door: 1 }, { role: "operator", door: 2 }] }).text;
-    for (const s of ["- Operator, Digital cyber cafe.", "- Operator, Assisted research support.", "- Reviewer, Assisted research support."]) expect(t).toContain(s);
+    for (const s of ["- Operator, Digital Cafe.", "- Operator, Digital Research Desk.", "- Reviewer, Digital Research Desk."]) expect(t).toContain(s);
   });
   it("tells an admin about Team and refunds, and lists no doors", () => {
     const t = mail({ isAdmin: true, access: [] }).text;

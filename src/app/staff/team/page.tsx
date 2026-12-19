@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/staff/action-form";
 import { TableSkeleton } from "@/components/skeletons";
@@ -101,7 +102,8 @@ async function Content({ search }: { search: Search }) {
   try {
     team = await loadTeam(supabase);
   } catch (error) {
-    return <p role="alert" className="max-w-xl notice">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)} {staff.role !== "admin" && "This page is for admins."}</p>;
+    // The database refuses anyone who is not an admin signed in with the second step, even if the check above were ever skipped.
+    return <p role="alert" className="max-w-xl notice">{staffErrorMessage(error instanceof StaffDbError ? error.key : null)}</p>;
   }
   return (
     <>
@@ -132,11 +134,15 @@ async function Content({ search }: { search: Search }) {
   );
 }
 
-export default function TeamPage({ searchParams }: { searchParams: Search }) {
+export default async function TeamPage({ searchParams }: { searchParams: Search }) {
+  // A person who is not an admin is told the page does not exist: a real 404, decided before any of the page is sent, so
+  // the page cannot be told apart from an address that was never there. (Anyone not signed in is sent to sign in first.)
+  const { staff } = await requireStaff();
+  if (staff.role !== "admin") notFound();
   return (
     <StaffShell signedIn>
       <h1 className="mb-2 page-title">Team</h1>
-      <p className="mb-6 max-w-2xl text-muted">Who may do what, in which door. Only admins see this page.</p>
+      <p className="mb-6 max-w-2xl text-muted">Who may do what, in which door. Only admins can open this page.</p>
       <Suspense fallback={<TableSkeleton />}>
         <Content search={searchParams} />
       </Suspense>

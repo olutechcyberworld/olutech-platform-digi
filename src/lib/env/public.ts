@@ -11,6 +11,15 @@ const publicSchema = z.object({
   NEXT_PUBLIC_ENABLE_EMAIL_LINK: z.enum(["true", "false"]).default("false"),
   /** The address shown on pages that say "questions?". Optional: when blank, no address is shown. */
   NEXT_PUBLIC_CONTACT_EMAIL: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.email().optional()),
+  /**
+   * The shared domain the doors live under, for example olutechworld.com. Each door has its own sub-domain of it (cafe., research.),
+   * and the root is where the master landing page lives. Blank on your own computer and on the temporary hosting address, where the doors
+   * are simply routes (/cafe, /research).
+   */
+  NEXT_PUBLIC_ROOT_DOMAIN: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : typeof v === "string" ? v.trim().toLowerCase() : v),
+    z.string().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/, "a domain such as olutechworld.com, with no https:// and no path").optional(),
+  ),
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;
@@ -36,5 +45,6 @@ export function getPublicEnv(): PublicEnv {
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_ENABLE_EMAIL_LINK: process.env.NEXT_PUBLIC_ENABLE_EMAIL_LINK,
     NEXT_PUBLIC_CONTACT_EMAIL: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+    NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
   });
 }

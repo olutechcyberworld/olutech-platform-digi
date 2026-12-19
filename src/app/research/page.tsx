@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { DoorContent } from "@/components/door-page";
+import { DoorSite } from "@/components/door-site";
 import { PageShell } from "@/components/page-shell";
-import { DoorSkeleton } from "@/components/skeletons";
-import { doorBySlug } from "@/lib/brand";
 import { getMessages } from "@/lib/i18n";
+import { doorUrl, siteEnv } from "@/lib/sites";
 
-export const metadata: Metadata = { title: getMessages().doors.research.name };
+const site = getMessages().doorSites.research;
 
-export default function ResearchPage() {
+export function generateMetadata(): Metadata {
+  const canonical = doorUrl("research", siteEnv());
+  return { title: site.metaTitle, description: site.metaDescription, alternates: canonical.startsWith("https://") ? { canonical } : undefined };
+}
+
+export default function Page() {
   return (
-    <PageShell>
-      <Suspense fallback={<DoorSkeleton />}>
-        <DoorContent door={doorBySlug("research")!} />
-      </Suspense>
+    <PageShell bleed>
+      <DoorSite door="research" />
     </PageShell>
   );
 }

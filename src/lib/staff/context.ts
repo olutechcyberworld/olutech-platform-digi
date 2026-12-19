@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -6,8 +7,12 @@ import { logProofRefused, staffProofFor } from "./client";
 import { sessionEndedPath, touchStaffSession } from "./session";
 import { decideStaffState, type StaffRow, type StaffState } from "./state";
 
-/** Who is this visitor, as far as the staff area is concerned. Call inside a <Suspense> boundary, like getSessionUser. */
-export async function getStaffContext() {
+/**
+ * Who is this visitor, as far as the staff area is concerned. Call inside a <Suspense> boundary, like getSessionUser.
+ * One request makes one lookup however many parts of the page ask (the navigation, the page, a form), so the session is
+ * touched once and the database is asked once.
+ */
+export const getStaffContext = cache(async function getStaffContext() {
   const { supabase, user } = await getSessionUser();
   if (!user) return { supabase, state: decideStaffState({ signedIn: false, staff: null, level: null, verifiedTotpFactorIds: [] }) };
 
@@ -38,7 +43,7 @@ export async function getStaffContext() {
     supabase: client,
     state: decideStaffState({ signedIn: true, staff: staff ?? null, level, verifiedTotpFactorIds: verified, session }),
   };
-}
+});
 
 /** For staff pages and staff server actions. Sends anyone who is not fully signed in to the right step. */
 export async function requireStaff() {

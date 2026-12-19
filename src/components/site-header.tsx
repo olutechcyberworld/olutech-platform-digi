@@ -3,6 +3,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { HeaderAccount } from "@/components/header-account";
 import { DOORS } from "@/lib/brand";
 import { getMessages } from "@/lib/i18n";
+import { doorUrl, siteEnv } from "@/lib/sites";
 
 /** `overlay`: lies over the deep green hero of the home page instead of having a bar of its own. */
 export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
@@ -21,7 +22,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         {/* On a phone the doors sit on a row of their own under the logo and the sign-in button stays beside it. */}
         <nav aria-label={m.nav.main} className={`order-3 -mx-3 flex w-full flex-wrap pt-1 sm:order-2 sm:mx-0 sm:ml-auto sm:w-auto sm:pt-0 ${overlay ? "border-t border-forest-line sm:border-0" : "border-t border-line sm:border-0"}`}>
           {DOORS.map((d) => (
-            <Link key={d.slug} href={d.href} className={`rounded-control px-3 py-2 text-sm font-semibold ${door}`}>
+            <Link key={d.slug} href={doorUrl(d.slug, siteEnv())} className={`rounded-control px-3 py-2 text-sm font-semibold ${door}`}>
               {m.doors[d.slug].name}
             </Link>
           ))}
