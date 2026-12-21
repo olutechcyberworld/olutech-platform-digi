@@ -72,9 +72,9 @@ insert into public.staff_users (id, email, full_name, role) values
   (t.id('sOp2'),   'op2@staff.test',   'Operator Two', 'operator'),
   (t.id('sRev'),   'rev@staff.test',   'Reviewer', 'reviewer');
 
--- Patch 0013: an operator must be assigned to a door. These fixtures serve both doors, as the migration does for staff registered earlier.
-insert into public.staff_assignments (staff_id, role, door)
-select s.id, s.role, d.door from public.staff_users s cross join (values (1::smallint), (2::smallint)) d(door)
+-- An operator or reviewer holds the matching role (patch 0017: a role has no door any more).
+insert into public.staff_assignments (staff_id, role)
+select s.id, s.role from public.staff_users s
  where s.role in ('operator', 'reviewer') on conflict do nothing;
 
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values

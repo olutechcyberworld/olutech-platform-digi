@@ -30,7 +30,7 @@ Light is the default; the dark scheme follows the device. Colours are custom pro
 | `paper` | `#f4f7f3` | `#0b1610` | The page. A white with a trace of green. |
 | `surface` | `#ffffff` | `#12231a` | Cards, fields, the app header. |
 | `wash` | `#ebf1ea` | `#182c20` | Hover, table rows, quiet panels. |
-| `mint` | `#e3f3e7` | `#163a25` | A soft green panel (the cyber cafe door, the active nav item). |
+| `mint` | `#e3f3e7` | `#163a25` | A soft green panel (the active nav item, the panel chips). |
 | `ink` | `#0f2418` | `#e6efe8` | Text. A deep green-black. |
 | `muted` | `#4b5e52` | `#9cb0a1` | Secondary text. 5:1 or more on every surface. |
 | `line` | `#d5ded4` | `#223a2b` | Dividers and card borders. Decoration only. |
@@ -58,7 +58,7 @@ Meaning is never carried by colour alone. A status is a word plus a mark whose s
 
 - Spacing is Tailwind's 4 px scale. `.wrap` is the page container (72 rem, 20 px side padding on a phone, 32 px from 640 px). `.section-gap` separates bands on the home page (64 to 112 px).
 - Two radii: `rounded-control` (10 px: buttons, fields, notices) and `rounded-card` (16 px: containers). Pills (badges, chips) are fully round.
-- One shadow, `lift` (`--shadow-lift`), for things that float: the queue ticket and the receipt. Everything else is a 1 px `line` border on `surface`.
+- One shadow, `lift` (`--shadow-lift`), for things that float: the receipt. Everything else is a 1 px `line` border on `surface`.
 
 ## 6. Four layouts
 
@@ -68,16 +68,17 @@ Every screen uses one of these. Do not make a fifth.
 
 ```
 +--------------------------------------------------------------+
-| logo                     cafe   research      [ Sign in ]     |  (on forest, over the hero)
-|  Headline                         +---- queue ticket ----+     |
-|  body  [primary] [ghost]          |  DH-7K4M2  [status]  |     |
-|  . price  . transfer  . files     |  o Payment  (plays)  |     |
+| logo                     What we do          [ Sign in ]      |  (on forest, over the hero)
+|  Headline                         +---- panel card -----+     |
+|  body  [primary] [ghost]          |  People bring us    |     |
+|  . price  . transfer  . files     |  . CV  . notes ...  |     |
 +--------------------------------------------------------------+
-|  Two doors, one sign-in            [ door 1 ]   [ door 2 ]    |
+|  What we do (ruled rows, one per family of services)          |
+|  Where the line is (what we do, what stays with you)  x3      |
 |  1 ---- 2 ---- 3 ---- 4   (the line draws as it scrolls in)   |
 |  [deep green] what to expect  x3                              |
 |  Questions (accordion)                                        |
-|  [bright green band] Ready to start a request?  [button]      |
+|  [bright green band] Start with the service you need [button] |
 +--------------------------------------------------------------+
 ```
 
@@ -101,11 +102,11 @@ Every screen uses one of these. Do not make a fifth.
 
 | Screen | Layout | Built from |
 | --- | --- | --- |
-| `/` | A (bleed) | `HeroTicket`, `BrandArc`, door tiles, numbered line, FAQ, closing band |
-| `/cafe`, `/research` | A (bleed) | `DoorSite`: forest hero with a panel card, a ruled list of what we do (rows, not tiles), a ruled "where the line is" band, the numbered line, a forest "what to expect" band, FAQ, closing band. Static: no database call. On a door's own sub-domain this is the page at `/` |
-| `/services` | A | test accounts only: a card per door listing its services, those not open marked. Everyone else is redirected to `/` |
+| `/` | A (bleed) | `CafeSite`: the cafe's home page (see section 14) |
+| `/cafe` | none | a permanent redirect to `/`; the cafe used to be one door among several |
+| `/services` | A | test accounts only: a card listing every service, those not open marked. Everyone else is redirected to `/` |
 | `NotYetOpen` | inside A | the brand message for a service that is not open; used by the service pages |
-| `not-found` (any address that does not exist) | A | "Are you lost?" card, home button, a button per door. A page, not a redirect |
+| `not-found` (any address that does not exist) | A | "Are you lost?" card and a home button. A page, not a redirect |
 | `/services/[slug]` | A | scope column + sticky price card |
 | `/services/[slug]/request` | A + B | `RequestForm`, `Receipt`, `FormSkeleton` |
 | `/signin` | B | split screen, `SignInForm`, `AuthSkeleton` |
@@ -126,8 +127,7 @@ Every screen uses one of these. Do not make a fifth.
 | `.chip` | A small label (role, "test"). |
 | `.data-table` | Staff tables. |
 | `<ProgressRail>` / `<MiniProgress>` | The four steps of a request, full and compact. Steps come from `src/lib/requests/track.ts`. |
-| `<Receipt>` | A request as a counter receipt (reference, lines, total). The notched edge repeats the queue ticket. |
-| `<HeroTicket>` | The animated example on the home page only. |
+| `<Receipt>` | A request as a counter receipt (reference, lines, total). The notched edge is the counter-ticket motif. |
 | `<CopyButton>` | Copy one value (account number, reference, amount) and say so. |
 | `<Icon name>` | The outline icons in `icons.tsx` (add one there when a screen needs it). Decorative: the word beside it carries the meaning. |
 | `<Skeleton>`, `<Spinner>`, `<Loading>` and the page skeletons in `skeletons.tsx` | Every loading state. |
@@ -140,14 +140,12 @@ Motion answers something the person did or the page doing something; it never de
 | Where | What it does | Why |
 | --- | --- | --- |
 | Home hero (`.enter`) | Headline, text and buttons rise in, 90 ms apart; the ticket follows | One orchestrated arrival. |
-| `HeroTicket` | Plays four states once (payment, preparing, delivered, completed) with a `PAID` stamp; Pause and Replay; no auto-advance for reduced motion | Shows what a request does before the visitor reads about it. |
 | How it works | The line draws as it scrolls into view (CSS scroll-driven; static where unsupported) | The steps are a sequence. |
 | Progress rail | The line fills to the done steps; the current node pings | Where a request is, at a glance. |
 | Skeletons | A soft shimmer | Something is on its way. |
 | `.btn[aria-busy]`, `<PendingMark>` | A ring turns beside the label | A tap always gets an answer. |
 | FAQ | The arrow turns, the answer rises | Opening is a response. |
 | Form | The section number becomes a tick; the progress bar fills; the total bumps when it changes | The form notices what you did. |
-| Door tiles | The drawing tilts a little on hover | The only hover flourish. Do not add hover effects to other cards. |
 
 Timings: 120 ms for colour, 220 to 300 ms for small things, 480 to 640 ms for arrivals. Easing: `--ease-out`; `--ease-spring` for the stamp only. Never animate layout properties on a large area.
 
@@ -190,13 +188,13 @@ Do not add: stock photos, gradients as decoration, icons that only decorate, hov
 
 `src/app/globals.css` (tokens, classes, keyframes) · `src/components/` (everything in section 7, plus the shells `page-shell`, `app-shell`, `staff-shell`) · `src/lib/status.ts` · `src/lib/requests/track.ts` · `src/lib/i18n/en.ts` · `public/brand/`.
 
-## 14. Added in patch 0015: the door sites
+## 14. The cafe site (patch 0015, reshaped in patch 0016)
 
-A door's own page markets that door only, and says nothing about which of its services are open: a visitor learns that at the service itself (`NotYetOpen`). Every claim restates something the platform already does (section 10). Rules that came with it:
+The cafe's home page markets the cafe only, and says nothing about which of its services are open: a visitor learns that at the service itself (`NotYetOpen`). Every claim restates something the platform already does (section 10). The platform is one cafe at one address. Research and the lab are separate platforms with their own sites (`docs/ARCHITECTURE.md`), so nothing here links to or names them. Rules that came with it:
 
-- **One structure, two voices.** `DoorSite` renders both doors from `doorSites` in `en.ts`. A door that needs a different structure must say why here first.
-- **Lists of things that each have a sentence of their own are ruled rows, not tiles.** Tiles stay for the two doors on the home page and for the staff `Kpi`.
-- **The panel card in the hero is `stack-card` with no lift.** `lift` stays reserved for the queue ticket and the receipt.
-- **No uppercase labels, no numbers that are not a sequence, no icon that only decorates.** The list bullets are the two-pixel dot the home page already uses.
+- **One structure.** `CafeSite` renders the page from `cafeSite` in `en.ts`. A page that needs a different structure must say why here first.
+- **Lists of things that each have a sentence of their own are ruled rows, not tiles.** Tiles stay for the staff `Kpi`.
+- **The panel card in the hero is `stack-card` with no lift.** `lift` stays reserved for the receipt.
+- **No uppercase labels, no numbers that are not a sequence, no icon that only decorates.** The list bullets are the two-pixel dot.
 - **No proof that does not exist.** No testimonials, counts, ratings, guarantees, countdowns or "limited" wording. A test fails the build if one appears, or if copy suggests an official standing (authorised, accredited, affiliated).
-- **Host names.** With a shared domain set, a door's sub-domain serves only its own page at `/`, and sends every other address to the main site, which is the one place a person signs in. The header and home page link to the doors' own addresses.
+- **One address.** The site has a single address, `NEXT_PUBLIC_SITE_URL`. The header has one link, to what the cafe does (`/#what`). The old `/cafe` address redirects to `/`.

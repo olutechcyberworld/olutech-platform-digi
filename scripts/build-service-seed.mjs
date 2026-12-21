@@ -1,16 +1,26 @@
 // Builds a service seed migration from a service definition file, so the file in Git and the database cannot drift apart.
-// Usage: node scripts/build-service-seed.mjs <definition.json> <migration-file-name.sql> [--workflow] [--stdout]
+// Usage: node scripts/build-service-seed.mjs <definition.json> <migration-file-name.sql> [--workflow] [--stdout] [--legacy-door=N]
+// --legacy-door=N exists only to reproduce the seed that was applied before patch 0017 dropped services.door (see below).
 // The result is a DRAFT version: publishing needs an approver and a different publisher (specification Section 8).
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-export function buildSeedSql(cfg, migrationName) {
+/**
+ * `options.legacyDoor` is a whole number, and only the seed 20261130000200_seed_cv_service.sql uses it. That file was applied
+ * to the live database when services still had a door column, so it is history and stays exactly as it was (the migration
+ * log keys on its name); this lets a test prove the generator still reproduces it. A new service is generated without it, and
+ * its insert names no door, because patch 0017 dropped the column.
+ */
+export function buildSeedSql(cfg, migrationName, options = {}) {
   const need = (cond, what) => {
     if (!cond) throw new Error(`Definition is missing ${what}.`);
   };
   need(cfg.service?.slug && cfg.service?.category, "service.slug or service.category");
   need(cfg.version?.number >= 1 && cfg.formSchema && cfg.pricingRules, "version, formSchema or pricingRules");
   need(cfg.translations?.en, "an English translation");
+  need(cfg.service.door === undefined, "no \"door\" key: the column was dropped in patch 0017");
+  const legacyDoor = options.legacyDoor;
+  if (legacyDoor !== undefined && !Number.isInteger(legacyDoor)) throw new Error("--legacy-door must be a whole number.");
 
   const lit = (value) => {
     const text = typeof value === "string" ? value : JSON.stringify(value);
@@ -32,8 +42,8 @@ export function buildSeedSql(cfg, migrationName) {
 -- Seeds the ${cfg.service.slug} service as a DRAFT. Safe to run twice: existing rows are left alone.
 begin;
 
-insert into public.services (category_id, slug, door, service_class, status)
-select c.id, ${slug}, ${Number(cfg.service.door)}, ${sqlString(cfg.service.serviceClass)}, 'draft'
+insert into public.services (category_id, slug, ${legacyDoor === undefined ? "" : "door, "}service_class, status)
+select c.id, ${slug}, ${legacyDoor === undefined ? "" : `${legacyDoor}, `}${sqlString(cfg.service.serviceClass)}, 'draft'
   from public.service_categories c
  where c.slug = ${sqlString(cfg.service.category)}
 on conflict (slug) do nothing;
@@ -121,13 +131,15 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const args = process.argv.slice(2);
   const workflowMode = args.includes("--workflow");
   const stdout = args.includes("--stdout");
+  const legacy = args.find((a) => a.startsWith("--legacy-door="));
+  const legacyDoor = legacy === undefined ? undefined : Number(legacy.split("=")[1]);
   const [definition, name] = args.filter((a) => !a.startsWith("--"));
   if (!definition || !name || !/^\d{14}_[a-z0-9_]+\.sql$/.test(name)) {
-    console.error("Usage: node scripts/build-service-seed.mjs <definition.json> <14digits_name.sql> [--workflow] [--stdout]");
+    console.error("Usage: node scripts/build-service-seed.mjs <definition.json> <14digits_name.sql> [--workflow] [--stdout] [--legacy-door=N]");
     process.exit(2);
   }
   const cfg = JSON.parse(readFileSync(definition, "utf8"));
-  const sql = workflowMode ? buildWorkflowSql(cfg, basename(name)) : buildSeedSql(cfg, basename(name));
+  const sql = workflowMode ? buildWorkflowSql(cfg, basename(name)) : buildSeedSql(cfg, basename(name), { legacyDoor });
   if (stdout) process.stdout.write(sql);
   else writeFileSync(join("supabase", "migrations", name), sql);
 }

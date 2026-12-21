@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CafeArt } from "@/components/door-art";
+import { CafeArt } from "@/components/cafe-art";
 import { Icon } from "@/components/icons";
 import { PendingMark } from "@/components/pending-link";
 import { MiniProgress } from "@/components/progress-rail";
@@ -69,7 +69,7 @@ async function AccountContent() {
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight">{m.emptyTitle}</h2>
             <p className="mt-2 max-w-[48ch] text-muted">{m.emptyBody}</p>
-            <Link href="/#doors" className="btn btn-primary press mt-6">{getMessages().home.browse}<PendingMark /></Link>
+            <Link href="/#what" className="btn btn-primary press mt-6">{m.emptyCta}<PendingMark /></Link>
           </div>
           <CafeArt className="hidden h-32 w-44 text-signal sm:block" />
         </section>
@@ -105,7 +105,7 @@ export default function AccountPage() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="page-title">{m.services.request.yourRequests}</h1>
-        <Link href="/#doors" className="btn btn-primary press"><Icon name="plus" size={18} />{m.account.nav.newRequest}<PendingMark /></Link>
+        <Link href="/#what" className="btn btn-primary press"><Icon name="plus" size={18} />{m.account.nav.newRequest}<PendingMark /></Link>
       </div>
       <div className="mt-8">
         <Suspense fallback={<AccountSkeleton />}>

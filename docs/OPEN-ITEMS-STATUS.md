@@ -5,7 +5,7 @@ Legend: Decided = settled now. Research = checked from public pages, still to co
 | Open item | Status | Position |
 |---|---|---|
 | Phone one-time codes in Nigeria | Decided | Not offered at launch. Google is primary and the emailed link comes when a domain exists. Phone is stored unverified. The cost question returns only if phone verification is reintroduced. |
-| Domain | Decided | olutechworld.com, registered on Cloudflare on 22 November 2026. The platform is assumed to live at digitalhub.olutechworld.com. |
+| Domain | Decided | olutechworld.com, registered on Cloudflare on 22 November 2026. The cafe is assumed to live at cafe.olutechworld.com (patch 0016); earlier notes say digitalhub.olutechworld.com. |
 | Hosting | Decided, not yet deployed | Cloudflare Workers through the OpenNext adapter (patch 2). Builds and runs in the local Workers runtime with Cache Components off. Start on the free plan; the $5 a month plan if CPU limits bite. Real deployment and CPU behaviour are unverified. |
 | Email service | Decided for the trial | Start on a free tier (Resend) behind a provider interface, costing nothing recurring. Review at the end of month three against real numbers and decide on Cloudflare Email Sending and the paid Workers plan. Confirmed on Resend's own pages on 30 November 2026: the free plan allows 100 emails a day and 3,000 a month (sent and received both count), and an email can carry attachments up to 40 MB after Base64 encoding. Resend will not send to anyone but the account owner until the sending domain is verified. Re-check before launch. Where Resend processes data is unconfirmed and is a transfer question for the adviser. Cloudflare Email Sending is a beta that needs the paid plan. |
 | Naira prices and break-even | Needs you | Break-even = total fixed monthly costs divided by margin per completed request. Needs your prices and the hosting and email costs. Patch 0006 seeds four TEST PLACEHOLDER prices for the CV service (base, academic format, cover letter, extra revision) so the journey can be tested; they are not real prices. Add the real ones as new rows in the price history before launch. |
@@ -29,7 +29,8 @@ Legend: Decided = settled now. Research = checked from public pages, still to co
 | Money held after an underpayment expires | Needs a professional | If a customer neither tops up nor asks for a refund, the ticket closes and the personal data is deleted, but the payment received stays in the business record. Ask the accountant and the adviser how long it may be held and how a later refund claim should be verified (see `docs/ADVISER-BRIEF.md`). |
 | Refund account details | Needs a professional | The refund form collects a bank account number. It is sealed, readable only by an admin with a logged reason, and wiped when the refund is paid. The adviser should confirm that this is adequate for financial data. |
 | Staff accounts | Decided | Admin-created and managed, separate from customer accounts, two-step verification enforced by the database (amendment A2). |
-| Door 3 | Deferred | Designed separately against the shared ticket record. |
+| Research and the lab | Separate platforms | Each has its own repository, deployment, Supabase project, staff and sign-in, and shares nothing at run time with this one (`docs/ARCHITECTURE.md`, amendment A25). Research is built in its own session from the tag `pre-separation-2026-12-19`. |
+| Door model in the cafe | Removed (patch 0017) | A forward migration dropped the door columns, the door lock functions and `services.door`. Staff roles remain, and an operator is limited by ownership alone. |
 
 ## Hosting findings
 - Vercel's free Hobby plan is for non-commercial use, so it cannot host the live service.

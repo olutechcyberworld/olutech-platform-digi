@@ -37,14 +37,13 @@ describe("the interface conventions in DESIGN.md", () => {
     }
   });
 
-  it("show the same four steps on the home page example as on a real request", () => {
-    expect(en.home.ticket.states.length).toBe(TRACK_STEPS.length);
+  it("keep the request tracker's four steps defined for a real request", () => {
     expect(Object.keys(en.services.request.track)).toEqual(expect.arrayContaining([...TRACK_STEPS]));
   });
 
   it("answer the questions on the home page from what the screens already say: no promise to write for the customer", () => {
-    const text = JSON.stringify(en.home).toLowerCase();
+    const text = JSON.stringify({ home: en.home, site: en.cafeSite }).toLowerCase();
     expect(text).not.toMatch(/guarantee|100 ?%|ghostwrit|we write your|now open/);
-    expect(en.home.faq.length).toBeGreaterThanOrEqual(5);
+    expect(en.cafeSite.faq.length).toBeGreaterThanOrEqual(5);
   });
 });

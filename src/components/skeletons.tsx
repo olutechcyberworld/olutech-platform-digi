@@ -76,18 +76,6 @@ export function RequestSkeleton() {
   );
 }
 
-export function DoorSkeleton() {
-  return (
-    <Loading label="Loading services">
-      <Skeleton className="h-10 w-72 max-w-full" />
-      <SkeletonText lines={2} className="mt-4 max-w-xl" />
-      <div className="mt-10 grid gap-5 sm:grid-cols-2">
-        {[0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-card" />)}
-      </div>
-    </Loading>
-  );
-}
-
 export function ServiceSkeleton() {
   return (
     <Loading label="Loading the service">

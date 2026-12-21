@@ -2,7 +2,6 @@
   "service": {
     "slug": "cv-writing",
     "category": "cvs-and-letters",
-    "door": 1,
     "serviceClass": "remote"
   },
   "version": {

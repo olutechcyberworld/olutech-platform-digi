@@ -58,9 +58,9 @@ export async function loadService(slug: string, opts: { preview: boolean }): Pro
   };
 }
 
-type ServiceName = { slug: string; name: string; door: number };
+type ServiceName = { slug: string; name: string };
 
-async function namesFor(admin: ReturnType<typeof createAdminClient>, rows: { slug: string; door: number; versionId: string }[]): Promise<ServiceName[]> {
+async function namesFor(admin: ReturnType<typeof createAdminClient>, rows: { slug: string; versionId: string }[]): Promise<ServiceName[]> {
   if (rows.length === 0) return [];
   const { data: texts } = await admin
     .from("service_translations")
@@ -68,27 +68,27 @@ async function namesFor(admin: ReturnType<typeof createAdminClient>, rows: { slu
     .eq("language", "en")
     .in("service_version_id", rows.map((r) => r.versionId));
   const names = new Map((texts ?? []).map((t) => [t.service_version_id as string, (t.labels as Record<string, string> | null)?.["service.name"]]));
-  return rows.map((r) => ({ slug: r.slug, door: r.door, name: names.get(r.versionId) ?? r.slug })).sort((a, b) => a.name.localeCompare(b.name));
+  return rows.map((r) => ({ slug: r.slug, name: names.get(r.versionId) ?? r.slug })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The live services for the public pages, with their English names. Pass a door number to list one door only. */
-export async function listLiveServices(door?: number): Promise<ServiceName[]> {
+/** The live services for the public pages, with their English names. */
+export async function listLiveServices(): Promise<ServiceName[]> {
   const admin = createAdminClient();
-  const { data: services } = await admin.from("available_services").select("slug, door, current_version_id");
+  const { data: services } = await admin.from("available_services").select("slug, current_version_id");
   const rows = (services ?? [])
-    .filter((s) => s.current_version_id && (door === undefined || s.door === door))
-    .map((s) => ({ slug: s.slug as string, door: s.door as number, versionId: s.current_version_id as string }));
+    .filter((s) => s.current_version_id)
+    .map((s) => ({ slug: s.slug as string, versionId: s.current_version_id as string }));
   return namesFor(admin, rows);
 }
 
 /**
- * Services of a door that are not live yet, for test accounts only (the caller decides that), so a draft can be reached
- * from its door during testing. Uses each service's newest version that is not retired.
+ * Services that are not live yet, for test accounts only (the caller decides that), so a draft can be reached
+ * during testing. Uses each service's newest version that is not retired.
  */
-export async function listPreviewServices(door: number): Promise<ServiceName[]> {
+export async function listPreviewServices(): Promise<ServiceName[]> {
   const admin = createAdminClient();
-  const live = new Set((await listLiveServices(door)).map((s) => s.slug));
-  const { data: services } = await admin.from("services").select("id, slug, door").eq("door", door);
+  const live = new Set((await listLiveServices()).map((s) => s.slug));
+  const { data: services } = await admin.from("services").select("id, slug");
   const candidates = (services ?? []).filter((s) => !live.has(s.slug as string));
   if (candidates.length === 0) return [];
   const { data: versions } = await admin
@@ -99,6 +99,6 @@ export async function listPreviewServices(door: number): Promise<ServiceName[]> 
     .order("version_number", { ascending: false });
   const newest = new Map<string, string>();
   for (const v of versions ?? []) if (!newest.has(v.service_id as string)) newest.set(v.service_id as string, v.id as string);
-  const rows = candidates.filter((c) => newest.has(c.id as string)).map((c) => ({ slug: c.slug as string, door: c.door as number, versionId: newest.get(c.id as string)! }));
+  const rows = candidates.filter((c) => newest.has(c.id as string)).map((c) => ({ slug: c.slug as string, versionId: newest.get(c.id as string)! }));
   return namesFor(admin, rows);
 }

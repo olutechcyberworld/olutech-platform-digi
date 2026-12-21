@@ -1,14 +1,14 @@
 /**
- * Who can hold what (patch 0013). The names of the roles and doors, and the text that describes them, live here once, so
- * the registration form, the team list, the welcome email and the staff home all say the same thing.
+ * Who can hold what (patch 0013, simplified in patch 0017). The names of the roles and the languages staff can serve live here
+ * once, so the registration form, the team list, the welcome email and the staff home all say the same thing. A role has no
+ * door: this platform is the cafe only (docs/ARCHITECTURE.md).
  */
-import { DOORS, type DoorSlug } from "@/lib/brand";
-
 export type TeamRole = "operator" | "reviewer";
-export type AccessItem = { role: TeamRole; door: 1 | 2 };
 
-export const DOOR_NAMES: Record<DoorSlug, string> = { cafe: "Digital Cafe", research: "Digital Research Desk" };
 export const ROLE_NAMES: Record<TeamRole, string> = { operator: "Operator", reviewer: "Reviewer" };
+
+/** Every role a non-admin can be given, in the order the form shows them. */
+export const ROLE_CHOICES: readonly TeamRole[] = ["operator", "reviewer"];
 
 export const LANGUAGES = [
   { code: "en", label: "English" },
@@ -17,23 +17,11 @@ export const LANGUAGES = [
   { code: "pcm", label: "Nigerian Pidgin" },
 ] as const;
 
-export function doorName(number: number): string {
-  const door = DOORS.find((d) => d.number === number);
-  return door ? DOOR_NAMES[door.slug] : `Door ${number}`;
+export function sortRoles(roles: readonly TeamRole[]): TeamRole[] {
+  return [...new Set(roles)].sort((a, b) => a.localeCompare(b));
 }
 
-/** Every role and door a non-admin can be given, in the order the form shows them. */
-export const ACCESS_CHOICES: readonly AccessItem[] = DOORS.flatMap((d) => (["operator", "reviewer"] as const).map((role) => ({ role, door: d.number })));
-
-/** "Operator, Digital cyber cafe". */
-export function accessLabel(item: AccessItem): string {
-  return `${ROLE_NAMES[item.role]}, ${doorName(item.door)}`;
-}
-
-export function accessKey(item: AccessItem): string {
-  return `${item.role}:${item.door}`;
-}
-
-export function sortAccess(items: readonly AccessItem[]): AccessItem[] {
-  return [...items].sort((a, b) => a.role.localeCompare(b.role) || a.door - b.door);
+/** "Operator; Reviewer". */
+export function rolesLabel(roles: readonly TeamRole[]): string {
+  return sortRoles(roles).map((r) => ROLE_NAMES[r]).join("; ");
 }

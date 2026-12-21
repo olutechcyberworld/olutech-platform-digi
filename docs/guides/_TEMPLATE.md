@@ -9,7 +9,7 @@
 <A table: the question, Claude's proposed answer, and why. A reply of "agreed" accepts them all. None of these blocks the tests unless it says so.>
 
 ## 3. Steps
-<Numbered, in order. Each step says what you will see when it worked.>
+<Numbered, in order. Each step says what you will see when it worked. If the patch deletes a page or a route, the first step after applying it is `rm -rf .next`: the folder holds type files written while the old pages existed, and `npm run check` fails on them until it is deleted.>
 
 ## 4. Tests to carry out
 <Numbered T1, T2, ... Each has Do and Expect.>
@@ -19,3 +19,6 @@
 
 ## 6. Decisions recorded
 <Settled; assumed and to confirm; not done and why.>
+
+## 7. What to do next
+<One short paragraph: what to send back, and which patch follows.>

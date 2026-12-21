@@ -19,9 +19,9 @@ const idle = { status: "idle" } as const;
 const supabase = { who: "admin client" };
 const admin = { id: "a-1", role: "admin", name: "Admin", email: "admin@staff.test" };
 const fd = (o: Record<string, string | string[]>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) for (const x of Array.isArray(v) ? v : [v]) f.append(k, x); return f; };
-const good = { fullName: "Ngozi Eze", email: "ngozi@example.test", kind: "staff", access: ["operator:1"], languages: ["en"] };
+const good = { fullName: "Ngozi Eze", email: "ngozi@example.test", kind: "staff", access: ["operator"], languages: ["en"] };
 const redirectTo = async (p: Promise<unknown>) => (await p.then(() => "no redirect", (e: Error) => e.message));
-const person = { id: ID, email: "ngozi@example.test", fullName: "Ngozi Eze", isAdmin: false, access: [{ role: "operator" as const, door: 1 as const }], languages: ["en"] };
+const person = { id: ID, email: "ngozi@example.test", fullName: "Ngozi Eze", isAdmin: false, access: ["operator" as const], languages: ["en"] };
 
 let provider: ReturnType<typeof createMemoryProvider>;
 beforeEach(() => {
@@ -48,7 +48,7 @@ describe("registerStaffAction", () => {
   it("registers, emails the person only, records the result, and goes back to the list", async () => {
     vi.mocked(registerStaff).mockResolvedValue(person);
     expect(await redirectTo(registerStaffAction(idle, fd(good)))).toBe("REDIRECT /staff/team?done=registered&mail=sent");
-    expect(registerStaff).toHaveBeenCalledWith(supabase, { fullName: "Ngozi Eze", email: "ngozi@example.test", isAdmin: false, access: [{ role: "operator", door: 1 }], languages: ["en"] });
+    expect(registerStaff).toHaveBeenCalledWith(supabase, { fullName: "Ngozi Eze", email: "ngozi@example.test", isAdmin: false, access: ["operator"], languages: ["en"] });
     expect(provider.sent.map((m) => [m.to, m.subject])).toEqual([["ngozi@example.test", expect.stringMatching(/added to the Olutech/)]]);
     expect(provider.sent[0].text).toContain("https://dh.test/staff/signin");
     expect(noteWelcome).toHaveBeenCalledWith(supabase, ID, true, undefined);
@@ -68,7 +68,7 @@ describe("registerStaffAction", () => {
 });
 
 describe("updateStaffAction", () => {
-  const edit = { staffId: ID, fullName: "Ngozi Eze", kind: "staff", access: ["operator:2"], languages: ["en"] };
+  const edit = { staffId: ID, fullName: "Ngozi Eze", kind: "staff", access: ["operator"], languages: ["en"] };
   it("needs a real person id and a valid form", async () => {
     expect((await updateStaffAction(idle, fd({ ...edit, staffId: "x" }))).status).toBe("error");
     expect((await updateStaffAction(idle, fd({ ...edit, access: [] }))).status).toBe("error");

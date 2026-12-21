@@ -2,10 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { staffErrorKey } from "./messages";
 import { StaffDbError } from "./payments-db";
-import type { AccessItem } from "./team";
+import type { TeamRole } from "./team";
 
 const id = z.string().uuid();
-const access = z.array(z.object({ role: z.enum(["operator", "reviewer"]), door: z.union([z.literal(1), z.literal(2)]) }));
+const access = z.array(z.enum(["operator", "reviewer"]));
 
 async function rpc(supabase: SupabaseClient, fn: string, args?: Record<string, unknown>): Promise<unknown> {
   const { data, error } = await supabase.rpc(fn, args);
@@ -24,7 +24,7 @@ const teamRow = z.object({
 });
 export type TeamMember = {
   id: string; email: string; fullName: string | null; isAdmin: boolean; active: boolean; hasSignedIn: boolean; languages: string[];
-  access: AccessItem[]; welcomeSentAt: string | null; welcomeError: string | null; createdAt: string; isSelf: boolean;
+  access: TeamRole[]; welcomeSentAt: string | null; welcomeError: string | null; createdAt: string; isSelf: boolean;
 };
 
 export async function loadTeam(supabase: SupabaseClient): Promise<TeamMember[]> {
@@ -35,8 +35,8 @@ export async function loadTeam(supabase: SupabaseClient): Promise<TeamMember[]> 
   }));
 }
 
-export type TeamInput = { fullName: string; email: string; isAdmin: boolean; access: AccessItem[]; languages: string[] };
-export type Registered = { id: string; email: string; fullName: string; isAdmin: boolean; access: AccessItem[]; languages: string[] };
+export type TeamInput = { fullName: string; email: string; isAdmin: boolean; access: TeamRole[]; languages: string[] };
+export type Registered = { id: string; email: string; fullName: string; isAdmin: boolean; access: TeamRole[]; languages: string[] };
 
 const registered = z.object({ out_staff_id: id, out_email: z.string(), out_full_name: z.string(), out_is_admin: z.boolean(), out_access: access, out_languages: z.array(z.string()) });
 
@@ -75,7 +75,7 @@ export async function noteWelcome(supabase: SupabaseClient, staffId: string, ok:
   }
 }
 
-const mine = z.object({ out_role: z.enum(["operator", "reviewer"]), out_door: z.union([z.literal(1), z.literal(2)]) });
-export async function loadMyAccess(supabase: SupabaseClient): Promise<AccessItem[]> {
-  return z.array(mine).parse((await rpc(supabase, "staff_my_access")) ?? []).map((r) => ({ role: r.out_role, door: r.out_door }));
+const mine = z.object({ out_role: z.enum(["operator", "reviewer"]) });
+export async function loadMyAccess(supabase: SupabaseClient): Promise<TeamRole[]> {
+  return z.array(mine).parse((await rpc(supabase, "staff_my_access")) ?? []).map((r) => r.out_role);
 }

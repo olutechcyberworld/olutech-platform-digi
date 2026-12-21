@@ -1,6 +1,6 @@
 # Olutech Cyberworld DigitalHub: briefing for the data protection adviser and the accountant
 
-*Prepared for Temitope (Olutech), the owner, to hand to the advisers. Written after patch 0013 (staff team and doors). This is one self-contained document: an adviser does not need any other file to understand what the platform does with data and money. Where this document and the older notes in `docs/` differ, this document is newer.*
+*Prepared for Temitope (Olutech), the owner, to hand to the advisers. Written after patch 0017 (the cafe as a separate platform, with no door model). This is one self-contained document: an adviser does not need any other file to understand what the platform does with data and money. Where this document and the older notes in `docs/` differ, this document is newer.*
 
 ## 1. How to read this document
 
@@ -10,7 +10,7 @@ Three words are used with a fixed meaning. *Built* means the code exists and aut
 
 ## 2. What the business does
 
-The platform is one website with two doors behind a single sign-in. The first door is a Digital Cafe: assisted online tasks done for the customer (CVs, letters, document preparation, and later guided registrations such as NERD and NYSC). The second door is Digital Research Desk: guided help with project and report work, where the customer's own work is guided and not written for them. Each door has its own marketing page on its own sub-domain of the business's domain (`cafe.`, `research.`), reached from the master landing page, which is a separate project. No service is open to customers yet: the page of a service that is not open shows a short "not open yet" message. A third door, system design and prototyping (`lab.`), is reserved and not built. Customers sign in in one place, the main site, whichever door they came from.
+This briefing covers one platform: the Digital Cafe, at `cafe.olutechworld.com`. It offers assisted online tasks done for the customer (CVs, letters, document preparation, and later guided registrations such as NERD and NYSC). The business also plans a research support service and a system design and prototyping service. Each of those is a separate platform with its own system, its own staff, its own database and its own sign-in, and each will have its own briefing. Nothing is shared between the platforms at run time: no common database, no common login and no calls between them. The cafe's marketing page is its home page, reached from the master landing page, which is a separate project that stores nothing. No service is open to customers yet: the page of a service that is not open shows a short "not open yet" message. Customers sign in with Google on the cafe's own site.
 
 The first service built is CV writing. Customers are students and working professionals in Nigeria. The operator prepares each document by hand, in Word, on a designated work computer, using the details the customer entered.
 
@@ -18,13 +18,13 @@ The first service built is CV writing. Customers are students and working profes
 
 **Customers** sign in with Google. A visitor may browse freely; signing in is needed to start a request. The platform stores no passwords and no card numbers. A customer sees only their own requests.
 
-**Staff** are separate accounts and never receive a customer profile: an address that already has a customer profile cannot be registered as staff. An **admin** registers staff, chooses what each person may do, and can deactivate them. A staff member is either an admin, who can do everything in both doors, or holds one or more assignments, each a role in a door. The roles are *operator* (handles paid requests of that door: checks payments, prepares and sends the work, clears working copies) and *reviewer* (will check the wording and translations of a service before it is published; the screen for this is not built yet, so reviewers currently have nothing to do). An operator sees and works on only the doors they are assigned to; a request with no door yet (an enquiry before a service is chosen) can be handled by any operator. Built and tested, in the database and not only on the screen.
+**Staff** are separate accounts and never receive a customer profile: an address that already has a customer profile cannot be registered as staff. An **admin** registers staff, chooses what each person may do, and can deactivate them. A staff member is either an admin, who can do everything, or holds one or both of two roles. The roles are *operator* (handles paid requests: checks payments, prepares and sends the work, clears working copies) and *reviewer* (will check the wording and translations of a service before it is published; the screen for this is not built yet, so reviewers currently have nothing to do). An operator sees and works on requests that are unassigned or assigned to them, and is refused anything assigned to another operator; an enquiry before a service is chosen is unassigned until someone takes it. Built and tested, in the database and not only on the screen.
 
 When an admin registers a person, or changes their access, the platform emails that person what they hold, what each part allows, and how to sign in (Section 9). The email contains no password, no secret and no sign-in link.
 
 A staff member signs in with the Google account of the address the admin registered, then enters a code from an authenticator app. The database refuses every staff function without that second step. A staff session ends after 10 minutes without activity (after an "are you still there?" question), or after four hours unless the person re-enters an authenticator code in place. There is one live session per person. Every staff request carries a proof that only the server can make, so a copied sign-in token alone cannot call staff functions. These limits are settings the admin can change within fixed bounds. Built; the proof header is not yet tested through the live hosting.
 
-A person who is deactivated is signed out at once, loses every database right, and their open requests are handed back to the door's other operators and the admins. Removing a door from an operator does the same for that door's requests.
+A person who is deactivated is signed out at once, loses every database right, and their open requests are handed back to the other operators and the admins. Taking the operator role away from a person does the same.
 
 Every staff view of a customer's sensitive details is recorded in an audit log before the data is returned, with the person, the time and a reason chosen from a fixed list. Every staff download of a customer's file is authorised by a database function that records it before returning the path. Registration, access changes, deactivation and welcome emails are also recorded.
 
@@ -37,9 +37,9 @@ Every staff view of a customer's sensitive details is recorded in an audit log b
 | Sensitive answers | The CV's personal-details group (date of birth, sex, marital status, nationality, state of origin, local government area, place of birth, religion, number of children), referees, and later NIN and registration numbers | Database, as ciphertext only | The assigned operator, after choosing a reason, each read logged | AES-256-GCM, each value bound to its request and field; the key is a hosting secret; ciphertext is unreadable through the data interface for every role | Until purged |
 | Uploaded files | A customer's existing CV or documents | Private storage bucket, random path, no storage policy | Only the server layer; staff through an audited download | Type checked from the file's first bytes (no virus scan) | Until purged |
 | Deliverables | The finished document | Same | Same | Same | Until purged |
-| Payments | Amount, reference, the sender name the customer gives, the credit seen at the bank | Database | Operators of the door; admins | Function checks; every change audited | Sender name is cleared at purge; the rest is part of the retained business record |
+| Payments | Amount, reference, the sender name the customer gives, the credit seen at the bank | Database | Operators (a payment on a request that belongs to another operator is refused to them); admins | Function checks; every change audited | Sender name is cleared at purge; the rest is part of the retained business record |
 | Refund details | Bank, 10-digit account number, account name, given by a customer who asks for a refund of an underpayment | Database, as ciphertext | Admin only, with a recorded reason | Same encryption; wiped when the refund is paid, withdrawn or purged | See Section 6 |
-| Staff records | Name, email, languages, roles and doors, who registered them, sign-in and welcome-email status | Database | Admins; each person sees their own | Row-level security | While employed; deactivation keeps the record for the audit trail |
+| Staff records | Name, email, languages, roles, who registered them, sign-in and welcome-email status | Database | Admins; each person sees their own | Row-level security | While employed; deactivation keeps the record for the audit trail |
 | Audit log | Who did what and when, with counts and reasons | Database | Admins | Append-only | Not yet decided (question 17) |
 | Job log | When each scheduled job ran and the counts it handled; never a name or reference | Database | Admins, through the database | Counts only | 45 days |
 | Operational logs | Failure kinds and error codes from the hosting platform | Cloudflare | The owner | Logged by kind only; never a customer's name, address or file name by design | Set by Cloudflare (question 18) |
@@ -83,7 +83,7 @@ Payment is by manual bank transfer to a dedicated business account; there is no 
 | --- | --- | --- |
 | Delivery | The customer's verified address only | The finished files as attachments, the reference, the deletion date and what to do next |
 | Deletion warnings (two) and notice (one) | The customer | The reference, the date, a link to their request page. No name or document title (draft wording) |
-| Staff welcome and access-changed | The staff member | Their name, roles and doors, what each allows, how to sign in with their own Google account and authenticator, and working rules (draft wording) |
+| Staff welcome and access-changed | The staff member | Their name, roles, what each allows, how to sign in with their own Google account and authenticator, and working rules (draft wording) |
 | Staff test email | The admin, to their own address | A short test message |
 
 Emails carry no password, no one-time code and no sign-in link. Reminder emails for test requests are never sent to real addresses.
@@ -94,7 +94,7 @@ Browsers hold no privileged keys. Row-level security is on every table. Sensitiv
 
 ## 11. What is not built, and what is not yet verified
 
-Not built: a payment gateway; the WhatsApp business API; expiring-link delivery; virus scanning of uploads; the admin template manager (so a service cannot yet be published, and no service is open to customers); the reviewer's screens; the research service; Yoruba, Hausa and Pidgin text on the screens (English only); a screen for staff to see the job log; reassigning a request from one operator to another.
+Not built: a payment gateway; the WhatsApp business API; expiring-link delivery; virus scanning of uploads; the admin template manager (so a service cannot yet be published, and no service is open to customers); the reviewer's screens; Yoruba, Hausa and Pidgin text on the screens (English only); a screen for staff to see the job log; reassigning a request from one operator to another.
 
 Not yet verified live: everything on Cloudflare (the scheduled jobs, the free plan's CPU and call limits, the staff proof header through the gateway); a real email through Resend from a verified domain; the Supabase terms on commercial use; and that the platform behaves under load.
 
@@ -119,7 +119,7 @@ Not yet verified live: everything on Cloudflare (the scheduled jobs, the free pl
 17. How long should the audit log be kept?
 18. Operational logs on the hosting platform contain request addresses (which include the request reference) and failure codes. Does their retention period need to appear in the notice?
 19. The job log (counts only, 45 days): does it need to appear in the notice?
-20. Is the public wording of the research door ("we guide the structure, the method and the checking; the work stays yours") acceptable for an institution-facing service, and what do the rules of the institutions the customers attend say about outside help?
+20. (Withdrawn from this briefing.) The wording of the research service belongs to the research platform, which is a separate system and will have its own briefing.
 
 ## 13. Questions for the accountant
 
@@ -136,6 +136,6 @@ The site may show an old price struck through beside a lower offer price, only d
 
 ## 15. Decisions the owner has made and assumptions not yet confirmed
 
-Decided: bank transfer only at launch; Google sign-in only; the shortest retention period that works; separate staff and customer accounts; admin-managed staff; operators limited by door; English only at launch; a trial on free plans, with a review at three months.
+Decided: bank transfer only at launch; Google sign-in only; the shortest retention period that works; separate staff and customer accounts; admin-managed staff; operators limited to requests that are unassigned or their own; English only at launch; a trial on free plans, with a review at three months.
 
-Assumed and not confirmed: the four placeholder prices; the sender address `hello@olutechworld.com`; the main site address `digitalhub.olutechworld.com`, the one place to sign in; the door sub-domains `cafe.`, `research.` and the reserved `lab.`; the 14-day grace period for CVs; the 24-hour purge window for unpaid requests; the 24-hour buffer after a customer confirms; the 45-day job log; the reminder, notice and staff-email wording; the lists of reasons an operator may give to view personal details; and the file count and size limits.
+Assumed and not confirmed: the four placeholder prices; the sender address `hello@olutechworld.com`; the site address `cafe.olutechworld.com`, the one place the cafe's customers sign in; the 14-day grace period for CVs; the 24-hour purge window for unpaid requests; the 24-hour buffer after a customer confirms; the 45-day job log; the reminder, notice and staff-email wording; the lists of reasons an operator may give to view personal details; and the file count and size limits.

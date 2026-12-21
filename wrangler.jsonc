@@ -12,6 +12,6 @@
   "triggers": { "crons": ["0 * * * *", "30 2 * * *"] }
 
   // After the first deploy, attach the site address in the Cloudflare dashboard (docs/SETUP.md, section 9).
-  // To manage it from this file instead, add:
-  // "routes": [{ "pattern": "digitalhub.olutechworld.com", "custom_domain": true }]
+  // To manage it from this file instead, add (the cafe is planned for this address, patch 0016):
+  // "routes": [{ "pattern": "cafe.olutechworld.com", "custom_domain": true }]
 }

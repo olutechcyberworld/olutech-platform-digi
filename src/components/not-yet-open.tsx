@@ -9,7 +9,7 @@ import { getMessages } from "@/lib/i18n";
  */
 export function NotYetOpen({ contactEmail }: { contactEmail?: string }) {
   const m = getMessages();
-  const n = m.doors.notYet;
+  const n = m.cafe.notYet;
   return (
     <section role="status" className="card mx-auto max-w-xl p-8 text-center">
       <div className="flex justify-center"><BrandMark height={52} /></div>

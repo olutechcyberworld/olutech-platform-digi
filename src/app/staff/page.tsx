@@ -10,7 +10,7 @@ import { staffErrorMessage } from "@/lib/staff/messages";
 import { loadDeletionTasks, loadWorkQueue, type DeletionTask, type WorkRow } from "@/lib/documents/db";
 import { loadQueue, StaffDbError, type QueueRow } from "@/lib/staff/payments-db";
 import { loadMyAccess } from "@/lib/staff/team-db";
-import { accessLabel, type AccessItem } from "@/lib/staff/team";
+import { rolesLabel, type TeamRole } from "@/lib/staff/team";
 
 export const metadata: Metadata = { title: "Staff", robots: { index: false } };
 
@@ -30,7 +30,7 @@ async function Content() {
   let work: WorkRow[] = [];
   let tasks: DeletionTask[] = [];
   let failure: string | null = null;
-  let access: AccessItem[] = [];
+  let access: TeamRole[] = [];
   // A reviewer has no payments or work to see: the database refuses those lists to them, so they are not asked for.
   const isReviewer = staff.role === "reviewer";
   try {
@@ -48,7 +48,7 @@ async function Content() {
   return (
     <>
       <p className="text-muted">
-        Signed in as {staff.name}. {staff.role === "admin" ? "You are an admin: you hold every role in both doors." : access.length > 0 ? `You hold: ${access.map(accessLabel).join("; ")}.` : ""}
+        Signed in as {staff.name}. {staff.role === "admin" ? "You are an admin: you hold every role." : access.length > 0 ? `You hold: ${rolesLabel(access)}.` : ""}
       </p>
       {failure && <p role="alert" className="notice mt-4">{failure}</p>}
 
@@ -97,7 +97,7 @@ async function Content() {
               {staff.role === "admin" && (
                 <section className="stack-card rise p-5" style={{ "--i": 3 } as React.CSSProperties}>
                   <h2 className="section-title">Team</h2>
-                  <p className="mt-2 text-sm text-muted">Register staff, choose their roles and doors, and see who has signed in.</p>
+                  <p className="mt-2 text-sm text-muted">Register staff, choose their roles, and see who has signed in.</p>
                   <div className="mt-4"><Link href="/staff/team" className="btn btn-secondary btn-sm">Open team</Link></div>
                 </section>
               )}

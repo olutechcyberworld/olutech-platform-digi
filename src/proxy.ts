@@ -1,18 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isProtectedPath } from "@/lib/auth/paths";
-import { decideHostRoute, siteEnv } from "@/lib/sites";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
-  // A door's sub-domain shows only its own landing page, with no sign-in session involved. Everything else goes to the main site.
-  const hostRoute = decideHostRoute(
-    { host: request.headers.get("host"), pathname: request.nextUrl.pathname, search: request.nextUrl.search },
-    siteEnv(),
-    process.env.NEXT_PUBLIC_SITE_URL,
-  );
-  if (hostRoute.action === "rewrite") return NextResponse.rewrite(new URL(hostRoute.path, request.url));
-  if (hostRoute.action === "redirect") return NextResponse.redirect(hostRoute.url, 308);
-
   const { response, user } = await updateSession(request);
 
   if (!user && isProtectedPath(request.nextUrl.pathname)) {

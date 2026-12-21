@@ -9,25 +9,14 @@ const validPublic = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_0123456789abcdef",
 };
 
-describe("the shared domain setting", () => {
-  const parse = (v: string | undefined) => parsePublicEnv({ ...validPublic, NEXT_PUBLIC_ROOT_DOMAIN: v }).NEXT_PUBLIC_ROOT_DOMAIN;
-  it("is optional, and blank means not set", () => {
-    expect(parse(undefined)).toBeUndefined();
-    expect(parse("")).toBeUndefined();
-    expect(parse("   ")).toBeUndefined();
+describe("the shared domain setting (removed in patch 0016)", () => {
+  it("is no longer part of the public settings: the cafe is one site at one address, NEXT_PUBLIC_SITE_URL", () => {
+    const parsed = parsePublicEnv({ ...validPublic, NEXT_PUBLIC_ROOT_DOMAIN: "olutechworld.com" } as Record<string, string>);
+    expect(parsed).not.toHaveProperty("NEXT_PUBLIC_ROOT_DOMAIN");
   });
-  it("takes a plain domain, tidied to lowercase", () => {
-    expect(parse("olutechworld.com")).toBe("olutechworld.com");
-    expect(parse(" OlutechWorld.COM ")).toBe("olutechworld.com");
-    expect(parse("example.co.ng")).toBe("example.co.ng");
-  });
-  it("refuses an address, a path, a port or anything that is not a domain, so a typo cannot send visitors elsewhere", () => {
-    for (const bad of ["https://olutechworld.com", "olutechworld.com/", "olutechworld.com:3000", "olutechworld", ".com", "olu tech.com", "-a.com", "a..com", "cafe.olutechworld.com/x"]) {
-      expect(() => parse(bad), bad).toThrow();
-    }
-  });
-  it("is in the example settings, blank", () => {
-    expect(readFileSync(".env.example", "utf8")).toMatch(/^NEXT_PUBLIC_ROOT_DOMAIN=$/m);
+  it("is not in the example settings or in the code that reads them", () => {
+    expect(readFileSync(".env.example", "utf8")).not.toMatch(/ROOT_DOMAIN/);
+    expect(readFileSync("src/lib/env/public.ts", "utf8")).not.toMatch(/ROOT_DOMAIN/);
   });
 });
 

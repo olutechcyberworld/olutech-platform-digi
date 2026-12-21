@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/staff/context";
 import { staffErrorMessage } from "@/lib/staff/messages";
 import { StaffDbError } from "@/lib/staff/payments-db";
 import { loadTeam, type TeamMember } from "@/lib/staff/team-db";
-import { LANGUAGES, accessLabel } from "@/lib/staff/team";
+import { LANGUAGES, ROLE_NAMES } from "@/lib/staff/team";
 import { formatLagos } from "@/lib/dates";
 import { AccessFields } from "./access-fields";
 import { registerStaffAction, resendWelcomeAction, sendTestEmailAction, setActiveAction, updateStaffAction } from "./actions";
@@ -42,7 +42,7 @@ function Banner({ done, mail, code, released, via }: { done?: string; mail?: str
           {code === "email_not_configured" ? "The email settings are missing or wrong on this site. See guide 0013, Part B." : "Check the email settings, then use Resend on the person's row."}
         </p>
       )}
-      {Number.isInteger(n) && n > 0 && <p className="mt-1">{n} open request{n === 1 ? " was" : "s were"} handed back, so another operator of that door (or an admin) can take {n === 1 ? "it" : "them"}.</p>}
+      {Number.isInteger(n) && n > 0 && <p className="mt-1">{n} open request{n === 1 ? " was" : "s were"} handed back, so another operator (or an admin) can take {n === 1 ? "it" : "them"}.</p>}
     </div>
   );
 }
@@ -52,7 +52,7 @@ function Badges({ m }: { m: TeamMember }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
       {m.isAdmin && <span className={chip}>Admin: everything</span>}
-      {m.access.map((a) => <span key={`${a.role}${a.door}`} className={chip}>{accessLabel(a)}</span>)}
+      {m.access.map((role) => <span key={role} className={chip}>{ROLE_NAMES[role]}</span>)}
       {!m.active && <span className={chip}>Inactive</span>}
       {m.active && !m.hasSignedIn && <span className={chip}>Has not signed in yet</span>}
     </div>
@@ -79,7 +79,7 @@ function Person({ m }: { m: TeamMember }) {
               <label htmlFor={`name-${m.id}`} className="block text-sm">Full name</label>
               <input id={`name-${m.id}`} name="fullName" defaultValue={m.fullName ?? ""} maxLength={100} autoComplete="off" className={input} />
               <AccessFields idPrefix={`edit-${m.id}`} isAdmin={m.isAdmin} access={m.access} languages={m.languages} />
-              <p className="mt-3 text-sm text-muted">If the access changes, the person is emailed. Taking a door away hands that person&rsquo;s open requests in it back to the door&rsquo;s other operators and the admins.</p>
+              <p className="mt-3 text-sm text-muted">If the access changes, the person is emailed. Taking the operator role away hands that person&rsquo;s open requests back to the other operators and the admins.</p>
             </ActionForm>
           </details>
           <ActionForm action={resendWelcomeAction} submitLabel="Resend welcome email" pendingLabel="Sending…" buttonClassName="btn btn-secondary btn-sm">
@@ -142,7 +142,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Search 
   return (
     <StaffShell signedIn>
       <h1 className="mb-2 page-title">Team</h1>
-      <p className="mb-6 max-w-2xl text-muted">Who may do what, in which door. Only admins can open this page.</p>
+      <p className="mb-6 max-w-2xl text-muted">Who may do what. Only admins can open this page.</p>
       <Suspense fallback={<TableSkeleton />}>
         <Content search={searchParams} />
       </Suspense>

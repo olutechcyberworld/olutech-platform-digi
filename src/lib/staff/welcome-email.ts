@@ -1,10 +1,9 @@
-import type { AccessItem } from "./team";
-import { DOOR_NAMES, ROLE_NAMES, doorName, sortAccess } from "./team";
+import { ROLE_NAMES, sortRoles, type TeamRole } from "./team";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export type WelcomeKind = "registered" | "changed";
-export type WelcomeInput = { fullName: string; email: string; isAdmin: boolean; access: readonly AccessItem[]; siteUrl: string };
+export type WelcomeInput = { fullName: string; email: string; isAdmin: boolean; access: readonly TeamRole[]; siteUrl: string };
 
 /**
  * The email a person receives when an admin registers them, or changes what they may do (patch 0013). It says what the
@@ -16,24 +15,23 @@ export type WelcomeInput = { fullName: string; email: string; isAdmin: boolean; 
 export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { subject: string; text: string; html: string } {
   const first = input.fullName.split(" ")[0] || "there";
   const signIn = `${input.siteUrl.replace(/\/$/, "")}/staff/signin`;
-  const items = sortAccess(input.access);
+  const roles = sortRoles(input.access);
 
   const holds: string[] = input.isAdmin
-    ? ["Admin. You can do everything in the staff area, in both doors."]
-    : items.map((a) => `${ROLE_NAMES[a.role]}, ${doorName(a.door)}.`);
+    ? ["Admin. You can do everything in the staff area."]
+    : roles.map((r) => `${ROLE_NAMES[r]}.`);
 
   const can: string[] = [];
   if (input.isAdmin) {
     can.push(
       "Team: register staff, change what each person may do, deactivate people, and send a test email.",
-      "Everything an operator does, in both doors, and you see the work of both doors.",
+      "Everything an operator does, and you see all the work.",
       "Refunds: only an admin can open a customer's refund account and record a refund as paid. Opening it is recorded with your name.",
     );
   }
-  const operatorDoors = items.filter((a) => a.role === "operator").map((a) => a.door);
-  if (operatorDoors.includes(1)) {
+  if (roles.includes("operator")) {
     can.push(
-      `${DOOR_NAMES.cafe}, as operator:`,
+      "As operator:",
       "1. Payments. When a customer says they have paid, check the real credit in the business bank account, not only a screenshot. Record the credit, then confirm it against the customer's payment. Work starts only after you confirm.",
       "2. Work. Open a request that is yours, read what the customer entered, and download their uploaded files when you need them. Every download is recorded.",
       "3. Prepare the document in Word on the work computer, in a folder named only by the request reference, never the customer's name, and never in a folder that syncs to the cloud.",
@@ -42,14 +40,9 @@ export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { sub
       "6. After delivery you get a deletion task. Delete your working folder, the recycle bin entry, recent-file traces and any WhatsApp or email copy, then sign the task off.",
     );
   }
-  if (operatorDoors.includes(2)) {
+  if (roles.includes("reviewer")) {
     can.push(
-      `${DOOR_NAMES.research}, as operator: no research service is open yet, so your queue stays empty until the first one is published. Until then, sign in once so that your sign-in is linked to this address. The steps above for payments, work and deletion will apply to research requests in the same way.`,
-    );
-  }
-  for (const a of items.filter((x) => x.role === "reviewer")) {
-    can.push(
-      `${DOOR_NAMES[a.door === 1 ? "cafe" : "research"]}, as reviewer: you will check the wording and translations of a service before it is published. That screen belongs to the template manager, which is built next, so there is nothing to review yet. Until it arrives, sign in once so that your sign-in is linked to this address.`,
+      "As reviewer: you will check the wording and translations of a service before it is published. That screen belongs to the template manager, which is built next, so there is nothing to review yet. Until it arrives, sign in once so that your sign-in is linked to this address.",
     );
   }
 

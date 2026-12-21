@@ -55,9 +55,25 @@ describe("CV service definition", () => {
   it("labels the seeded prices as test placeholders", () => {
     expect(cv.pricesNote).toMatch(/^TEST PLACEHOLDER/);
   });
-  it("is exactly what the committed migration contains (no drift)", () => {
-    const generated = execFileSync("node", ["scripts/build-service-seed.mjs", "config/services/cv.v1.json", "20261130000200_seed_cv_service.sql", "--stdout"], { encoding: "utf8" });
+  it("is exactly what the committed migration contains (no drift), in the legacy form that migration was applied in", () => {
+    const generated = execFileSync("node", ["scripts/build-service-seed.mjs", "config/services/cv.v1.json", "20261130000200_seed_cv_service.sql", "--stdout", "--legacy-door=1"], { encoding: "utf8" });
     expect(generated).toBe(readFileSync("supabase/migrations/20261130000200_seed_cv_service.sql", "utf8"));
+  });
+  it("has no door, and a seed made today names none, because services.door was dropped (patch 0017)", () => {
+    expect(cv.service).not.toHaveProperty("door");
+    const generated = execFileSync("node", ["scripts/build-service-seed.mjs", "config/services/cv.v1.json", "20261230000100_seed_example.sql", "--stdout"], { encoding: "utf8" });
+    expect(generated).not.toMatch(/door/);
+    expect(generated).toContain("insert into public.services (category_id, slug, service_class, status)");
+  });
+  it("refuses a definition that still carries a door", () => {
+    const withDoor = JSON.stringify({ ...cv, service: { ...cv.service, door: 1 } });
+    let stderr = "";
+    try {
+      execFileSync("node", ["--input-type=module", "-e", `import("./scripts/build-service-seed.mjs").then((m) => m.buildSeedSql(${withDoor}, "x.sql"))`], { encoding: "utf8", stdio: "pipe" });
+    } catch (error) {
+      stderr = String((error as { stderr?: unknown }).stderr ?? "");
+    }
+    expect(stderr).toContain("Definition is missing no \"door\" key");
   });
 });
 

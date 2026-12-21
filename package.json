@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:sql": "bash scripts/test-rls.sh",
+    "test:upgrade": "bash scripts/test-door-removal-upgrade.sh",
     "check": "npm run typecheck && npm run lint && npm test",
     "check:leak": "node scripts/check-secret-leak.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

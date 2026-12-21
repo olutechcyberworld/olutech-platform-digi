@@ -1,6 +1,6 @@
-import { ACCESS_CHOICES, LANGUAGES, accessKey, sortAccess, type AccessItem } from "./team";
+import { LANGUAGES, ROLE_CHOICES, sortRoles, type TeamRole } from "./team";
 
-export type TeamForm = { fullName: string; email: string; isAdmin: boolean; access: AccessItem[]; languages: string[] };
+export type TeamForm = { fullName: string; email: string; isAdmin: boolean; access: TeamRole[]; languages: string[] };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -10,8 +10,8 @@ const clean = (v: FormDataEntryValue | null | undefined): string => (typeof v ==
 /**
  * Reads the registration form, or the edit form (which has no email: an address is never changed, because it is the
  * identity the person signs in with). Everything is checked again by the database; this gives a clear message first.
- * `access` is a list of "role:door" values from the checkboxes. For an admin the roles are ignored, because an admin
- * holds every role and the database refuses an admin who is also given doors.
+ * `access` is a list of role names from the checkboxes. For an admin the roles are ignored, because an admin holds every
+ * role and the database refuses an admin who is also given roles.
  */
 export function parseTeamForm(
   raw: { fullName: FormDataEntryValue | null; email?: FormDataEntryValue | null; kind: FormDataEntryValue | null; access: FormDataEntryValue[]; languages: FormDataEntryValue[] },
@@ -29,10 +29,10 @@ export function parseTeamForm(
   if (raw.kind !== "admin" && raw.kind !== "staff") return { ok: false, message: "Choose whether the person is an admin or staff." };
   const isAdmin = raw.kind === "admin";
 
-  // Only the four offered choices can be picked, because the list below is built from them and not from what was posted.
+  // Only the two offered roles can be picked, because the list below is built from them and not from what was posted.
   const picked = new Set(raw.access.filter((v): v is string => typeof v === "string"));
-  const access = isAdmin ? [] : sortAccess(ACCESS_CHOICES.filter((c) => picked.has(accessKey(c))));
-  if (!isAdmin && access.length === 0) return { ok: false, message: "Choose at least one role and door, or make the person an admin." };
+  const access = isAdmin ? [] : sortRoles(ROLE_CHOICES.filter((r) => picked.has(r)));
+  if (!isAdmin && access.length === 0) return { ok: false, message: "Choose at least one role, or make the person an admin." };
 
   const known = new Set<string>(LANGUAGES.map((l) => l.code));
   const languages = [...new Set(raw.languages.filter((v): v is string => typeof v === "string" && known.has(v)))];

@@ -13,7 +13,7 @@ export function AppShell({ children, user }: { children: ReactNode; user: ReactN
   const m = getMessages();
   const items: AppNavItem[] = [
     { href: "/account", label: m.account.nav.requests, icon: "list", match: "/account" },
-    { href: "/#doors", label: m.account.nav.newRequest, icon: "plus" },
+    { href: "/#what", label: m.account.nav.newRequest, icon: "plus" },
   ];
   return (
     <div className="app-grid">
