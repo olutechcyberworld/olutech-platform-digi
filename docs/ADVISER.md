@@ -1,141 +1,90 @@
-# Olutech Cyberworld DigitalHub: briefing for the data protection adviser and the accountant
+# **Olutech DigitalHub: Briefing for the Data Protection Adviser and Accountant**
 
-*Prepared for Temitope (Olutech), the owner, to hand to the advisers. Written after patch 0017 (the cafe as a separate platform, with no door model). This is one self-contained document: an adviser does not need any other file to understand what the platform does with data and money. Where this document and the older notes in `docs/` differ, this document is newer.*
+*Last updated 20 December 2026\. Final internal version prepared for professional review.*
 
-## 1. How to read this document
+# **1\. How to read this document**
 
-Each statement says what is built, what is planned, or what has not yet been tested on the live system. The platform is built and tested on the owner's computer against a real Supabase project, and it has **not been deployed**. No real customer has used it. Statements about outside rules (the Nigeria Data Protection Act 2023, the exam and registration bodies, payment and tax rules) were gathered from public pages, some of them secondary summaries, and none has been confirmed by a professional. They are listed in Section 12 as questions, not as settled facts.
+Each statement distinguishes what is built, what is planned, and what has not yet been tested live. The platform is built and tested against a Supabase project, with the master landing page live and service sub-domains awaiting full deployment.
 
-Three words are used with a fixed meaning. *Built* means the code exists and automated tests pass. *Tested live* means it has been run on the deployed system, which has not happened yet for anything. *Draft* means the wording or the number is the owner's proposal and nobody qualified has reviewed it.
+Regulatory status: OLUTECH DIGITALHUB ENTERPRISES (BN 10065354\) is registered with the Corporate Affairs Commission (CAC) of Nigeria, and the business has completed payment and submitted its Nigeria Data Protection Commission (NDPC) Data Controller/Processor registration. The Privacy Notice, Terms of Use, and all three Service Schedules have been finalized internally (dated 18–20 December 2026\) and are ready for professional adviser review.
 
-## 2. What the business does
+# **2\. What the business does**
 
-This briefing covers one platform: the Digital Cafe, at `cafe.olutechworld.com`. It offers assisted online tasks done for the customer (CVs, letters, document preparation, and later guided registrations such as NERD and NYSC). The business also plans a research support service and a system design and prototyping service. Each of those is a separate platform with its own system, its own staff, its own database and its own sign-in, and each will have its own briefing. Nothing is shared between the platforms at run time: no common database, no common login and no calls between them. The cafe's marketing page is its home page, reached from the master landing page, which is a separate project that stores nothing. No service is open to customers yet: the page of a service that is not open shows a short "not open yet" message. Customers sign in with Google on the cafe's own site.
+The platform operates as one umbrella brand (Olutech DigitalHub, olutechworld.com) with three service doors behind a unified sign-in:
 
-The first service built is CV writing. Customers are students and working professionals in Nigeria. The operator prepares each document by hand, in Word, on a designated work computer, using the details the customer entered.
+1. **Olutech Digital Cafe (`cafe.`):** 100% remote assisted online tasks delivered as download-and-print-ready PDFs, tokens, or digital confirmations (CVs, cover letters, document prep, JAMB/WAEC/NECO/NABTEB/NBAIS, NYSC, NERD, TIN, NPC, public CAC availability/status checks). Biometric and in-person services (e.g., plastic NIN e-ID cards, NIMC modifications, JAMB change of course/institution) are excluded.  
+2. **Digital Research Desk (`research.`):** 100% remote guided academic research assistance, coaching, technical data analysis, editing, and formatting. Work stays the customer's own—no ghostwriting or selling finished dissertations.  
+3. **Digital Lab (`lab.`):** Remote-first embedded systems, IoT, firmware, circuit schematics, and remote troubleshooting, with physical hardware prototyping (breadboard, perfboard, or PCB assembly) offered as a hybrid, milestone-based tier via courier or arranged pickup.
 
-## 3. Who can see what: customers and staff
+All three doors now have finalized service catalogues and service schedules.
 
-**Customers** sign in with Google. A visitor may browse freely; signing in is needed to start a request. The platform stores no passwords and no card numbers. A customer sees only their own requests.
+# **3\. Who can see what: customers and staff**
 
-**Staff** are separate accounts and never receive a customer profile: an address that already has a customer profile cannot be registered as staff. An **admin** registers staff, chooses what each person may do, and can deactivate them. A staff member is either an admin, who can do everything, or holds one or both of two roles. The roles are *operator* (handles paid requests: checks payments, prepares and sends the work, clears working copies) and *reviewer* (will check the wording and translations of a service before it is published; the screen for this is not built yet, so reviewers currently have nothing to do). An operator sees and works on requests that are unassigned or assigned to them, and is refused anything assigned to another operator; an enquiry before a service is chosen is unassigned until someone takes it. Built and tested, in the database and not only on the screen.
+**Customers** sign in with Google (visitors may browse freely; text-only Digital Lab quote requests require no account). The platform stores no passwords and no card numbers. A customer sees only their own requests.
 
-When an admin registers a person, or changes their access, the platform emails that person what they hold, what each part allows, and how to sign in (Section 9). The email contains no password, no secret and no sign-in link.
+**Staff** use separate accounts and never receive a customer profile. An **admin** registers staff, assigns roles per platform (operator or reviewer), and can deactivate accounts immediately. Staff sign in with Google plus an authenticator app code (2FA), with a 10-minute idle timeout, 4-hour absolute session limit, one live session per person, and server-verified request proofs. Every staff view of sensitive details and every file download is logged in an append-only audit trail.
 
-A staff member signs in with the Google account of the address the admin registered, then enters a code from an authenticator app. The database refuses every staff function without that second step. A staff session ends after 10 minutes without activity (after an "are you still there?" question), or after four hours unless the person re-enters an authenticator code in place. There is one live session per person. Every staff request carries a proof that only the server can make, so a copied sign-in token alone cannot call staff functions. These limits are settings the admin can change within fixed bounds. Built; the proof header is not yet tested through the live hosting.
-
-A person who is deactivated is signed out at once, loses every database right, and their open requests are handed back to the other operators and the admins. Taking the operator role away from a person does the same.
-
-Every staff view of a customer's sensitive details is recorded in an audit log before the data is returned, with the person, the time and a reason chosen from a fixed list. Every staff download of a customer's file is authorised by a database function that records it before returning the path. Registration, access changes, deactivation and welcome emails are also recorded.
-
-## 4. What data is held
+# **4\. What data is held**
 
 | Data | Examples | Where | Who can read it | Protection | Kept for |
-| --- | --- | --- | --- | --- | --- |
-| Customer profile | Name, email (from Google), optional phone, preferred language, consent records | Supabase database, European region | The customer; staff only through request screens | Row-level security; two-step for staff | While the account exists. The deleted request stays linked to the account so the customer can see it was deleted (question 4) |
-| Plain answers | CV content that is not flagged sensitive | Database | The customer; the assigned operator | As above | Until the request is purged |
-| Sensitive answers | The CV's personal-details group (date of birth, sex, marital status, nationality, state of origin, local government area, place of birth, religion, number of children), referees, and later NIN and registration numbers | Database, as ciphertext only | The assigned operator, after choosing a reason, each read logged | AES-256-GCM, each value bound to its request and field; the key is a hosting secret; ciphertext is unreadable through the data interface for every role | Until purged |
-| Uploaded files | A customer's existing CV or documents | Private storage bucket, random path, no storage policy | Only the server layer; staff through an audited download | Type checked from the file's first bytes (no virus scan) | Until purged |
-| Deliverables | The finished document | Same | Same | Same | Until purged |
-| Payments | Amount, reference, the sender name the customer gives, the credit seen at the bank | Database | Operators (a payment on a request that belongs to another operator is refused to them); admins | Function checks; every change audited | Sender name is cleared at purge; the rest is part of the retained business record |
-| Refund details | Bank, 10-digit account number, account name, given by a customer who asks for a refund of an underpayment | Database, as ciphertext | Admin only, with a recorded reason | Same encryption; wiped when the refund is paid, withdrawn or purged | See Section 6 |
-| Staff records | Name, email, languages, roles, who registered them, sign-in and welcome-email status | Database | Admins; each person sees their own | Row-level security | While employed; deactivation keeps the record for the audit trail |
-| Audit log | Who did what and when, with counts and reasons | Database | Admins | Append-only | Not yet decided (question 17) |
-| Job log | When each scheduled job ran and the counts it handled; never a name or reference | Database | Admins, through the database | Counts only | 45 days |
-| Operational logs | Failure kinds and error codes from the hosting platform | Cloudflare | The owner | Logged by kind only; never a customer's name, address or file name by design | Set by Cloudflare (question 18) |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| Customer profile | Name, email (Google), optional phone, language, consent records | Supabase DB (EU) | Customer; staff via request screens | RLS; 2FA for staff | While account exists, or 24 months inactive |
+| Plain answers | Non-sensitive CV/form content | Database | Customer; assigned operator | RLS | Until purged per schedule |
+| Sensitive answers | Personal-details group, referees, NIN, exam/registration numbers | Database (ciphertext only) | Assigned operator, reason logged | AES-256-GCM bound to request & field | Until purged per schedule |
+| Uploaded & delivered files | Existing CVs, drafts, final PDFs | Private storage bucket (random path) | Server layer; staff via audited download | Magic-byte type check | Until purged per schedule |
+| Payments & refund details | Reference, sender name, amount, bank credit; encrypted refund account details | Database | Door operators / admins (refunds: admin only) | Audited changes; AES-256-GCM for refund details | Sender name cleared at purge; minimal business record kept 6 years; refund details wiped once paid |
+| Staff records & audit log | Names, emails, roles, doors, action logs | Database | Admins (staff see own profile) | RLS; append-only audit log | Employed/deactivated audit trail (retention in Q17) |
+| Job & operational logs | Scheduled job counts; Cloudflare failure codes | Database / Cloudflare | Admins / Owner | Counts/codes only, no PII | Job log: 45 days; Cloudflare: platform default |
 
-## 5. Where data goes: third parties
+# **5\. Third-party service providers**
 
-| Party | What it does | What it receives | Location / status |
-| --- | --- | --- | --- |
-| Supabase | Database, sign-in service, file storage, backups | All of Section 4 except operational logs | European region chosen. The free plan has no automatic backups; the paid plan keeps seven days. The owner has not yet obtained written confirmation that the free plan permits commercial use |
-| Cloudflare | Hosting (Workers), DNS and the scheduled jobs. Planned: Email Routing, to forward mail sent to the business address to the owner's own inbox | Web requests and the operational logs; forwarded mail once Email Routing is set up | Global network |
-| Resend | Sends the platform's emails: the delivered documents as attachments, deletion reminders, staff welcome emails | The recipient address, subject, body and any attachment | Where Resend processes data is not yet checked (question 3). A verified sending domain is required |
-| Google | Customer and staff sign-in | The sign-in event and the address | Standard Google account sign-in |
-| The business bank | Receives payments by transfer to a dedicated business account | Not applicable | Customers pay by bank transfer; there is no card handling |
-| WhatsApp | Staff talk to customers who message first | Conversation text | Staff must never receive or send identity numbers, dates of birth, codes or documents there; the platform sends a secure single-use link for that. The paid business API is not used |
+| Provider | Function | Location / Status |
+| :---- | :---- | :---- |
+| **Supabase** | Database, sign-in, file storage | European region. Free plan has no automatic backups; paid plan keeps 7 days. Commercial-use confirmation pending. |
+| **Cloudflare** | Website hosting (Workers), DNS, scheduled jobs, **Turnstile** form protection, **Email Routing** (active) | Global network. Forwards `support@olutechworld.com` (privacy/complaints) and `hello@olutechworld.com` (general). |
+| **Resend** | Transactional emails for **Olutech Digital Cafe** and **Digital Research Desk** | Processing region to be confirmed (Q3). Verified sending domain required. |
+| **Brevo** | Transactional emails for **Digital Lab** | Processing region to be confirmed (Q3). |
+| **Google** | Sign-in, and YouTube embeds on Digital Lab (loaded only on click) | Standard Google OAuth / YouTube. |
+| **Meta (WhatsApp)** | Optional customer communication | Customers advised not to send passwords, banking details, ID numbers, or documents via WhatsApp. |
+| **Business Bank** | Receives manual bank transfers | Dedicated account; no card handling. (Paystack integration pending full site launch.) |
 
-## 6. How long data lives, and how deletion works
+# **6\. Retention & deletion schedule (settled policies for review)**
 
-The principle is the shortest period that works, with automatic deletion and a minimal record that survives. All timers below are settings except where stated; the figures are the owner's proposals (draft).
+* **Post-delivery (Cafe & Research Desk):** Deleted **24 hours** after customer confirms saving, or at most **14 days** (CVs, letters, Research Desk) and **7 days** (Cafe registrations). Two reminders sent before deletion, plus confirmation after.  
+* **Unpaid requests:** Expire after **72 hours**; personal data purged 24 hours later.  
+* **Underpayments:** Customer has **3 days** to top up or request a refund; unclaimed amounts stay in the business record.  
+* **Digital Lab unconverted quotes:** Kept for a **maximum of 7 days**, with an **email notification sent before automatic deletion** (updated from 6 months).  
+* **Digital Lab completed orders:** Agreement, shared files, and display permission history kept for **6 years**.  
+* **Minimal business, payment & consent records:** Kept for **6 years**.  
+* **Emails, WhatsApp summaries & security logs:** Kept for **12 months**.  
+* **Inactive accounts:** Closed after **24 months** without use.  
+* **Upload tickets & anti-abuse counters:** Kept for **48 hours** (unfinished uploads cleared hourly).  
+* **Backups:** Database currently keeps no automatic backups on the free plan; Privacy Notice discloses this plainly.
 
-- **After delivery.** Files and answers are deleted a set time after the finished document is emailed. The CV's period is 14 days (proposal; other services may be seven). Two reminder emails go to the customer three days and one day before deletion, and a third after it. The customer can press "I have saved my files", which brings deletion to 24 hours. A customer may ask for changes while the request is delivered (two are included in the price); asking stops the deletion clock, and the next delivery restarts it.
-- **Unpaid requests.** A request not paid in 72 hours expires, and its personal data is deleted 24 hours later, the day being kept so that a late payment can be reopened. A payment the customer says they have made never expires on a timer.
-- **Underpayments.** A customer who paid less chooses to pay the difference or to ask for a refund, within three days. If they do neither, the request is closed and its personal data deleted a day later, but the amount received and the bank credit, with the sender name the bank shows, stay in the business record. A refund request is never closed automatically, so the sealed account details are not lost before the refund is paid. When the refund is paid the details are wiped and the request is purged a day later.
-- **Requests waiting on the customer** beyond 14 days close and are purged. No service uses this state yet.
-- **The deletion itself.** A scheduled job deletes the request's files from storage first and only then clears the database rows. If any file cannot be deleted the request is left for the next run, so personal data is never deleted while a copy of the documents remains. A second daily job deletes any stored file that no request refers to.
-- **What survives.** The request reference, the service, the quoted price, the payment status and amounts, dates, a fingerprint (checksum) of each file, the delivery status, the customer profile and consent records, and a row that lets the after-deletion notice be sent. No answers, files, names on payments or timeline remain.
-- **Backups.** Deleting a file removes it from storage at once. Database rows persist in provider backups for the backup window, so the honest wording is removal from backups within that window. The free plan keeps none.
-- **Staff working copies.** Documents are prepared in Word on designated computers. Rules: a folder per request named by its reference only; no cloud-synced folders; disk encryption; afterwards the folder, recycle bin entry, recent-file traces and any WhatsApp or email copy are deleted. Each delivered request creates a deletion task for the operator, who signs it off; overdue tasks are flagged and an admin spot-checks. This depends on people following a procedure, and cannot be enforced by the platform.
-- **No resend after the grace period** for a customer's own loss: a new request is the route, except where the delivery log shows a platform fault.
+# **7\. Pricing, payments & turnaround**
 
-## 7. Consent and notices
+* **Official pricing:** Governed by the finalized *Virtual Cyber Café Price List* (not placeholder prices). Official portal fees are shown separately from Olutech service fees and are subject to agency updates.  
+* **Payment method:** Manual bank transfer at launch using a reference code; operator verifies actual bank credit before starting work. **Paystack** gateway registration will be submitted once all service pages and finalized policies are live.  
+* **Fees & FX:** Statutory bank transfer stamp duty (₦50 on transfers of ₦10,000+) and third-party charges (e.g., Remita) are separate from service fees. USD portal payments use current applicable FX rates.  
+* **Turnaround tiers (Cafe):** **Standard** (within 24 hours) and optional **Express Priority** add-on (under 1–2 hours). Research Desk and Digital Lab are quoted per milestone.
 
-The design has three levels: account terms and privacy notice acknowledged at first sign-in; a service-level summary shown before any data is collected; and a separate, unticked consent only for optional uses such as marketing, never bundled with the service. Consent is given only by the customer's own action, never recorded by staff, and a review-and-approve step comes before anything is submitted on a customer's behalf. Core processing for a requested service is intended to rest on contract. The notice and terms pages and the per-service data-use summary and scope statement exist as **drafts written by the owner and Claude, and have not been reviewed by anyone qualified**. The notice must be reviewed before any real customer sees it.
+# **8\. Key questions for the Data Protection Adviser**
 
-## 8. Money
+1. **Ongoing NDPC compliance:** With CAC (**BN 10065354**) registered and NDPC registration paid/submitted, what annual compliance audit (CAR), renewal, or DPO filing obligations apply?  
+2. **Lawful bases:** Confirm contract for requested services, explicit consent for sensitive data, parental consent for under-18s (Section 31 NDPA 2023 / Child's Right Act 2003 threshold of 18), legal obligation for 6-year records, and separate opt-in for marketing.  
+3. **Cross-border transfers:** Confirm adequacy/safeguards for Supabase (EU), Cloudflare (global), Resend, and Brevo.  
+4. **Finalized public docs:** Review `Privacy Notice — Final`, `Terms of Use — Final`, and the three finalized Service Schedules (including the 7-day Digital Lab unconverted quote deletion \+ email notice, and the 6-year minimal business record).  
+5. **Sensitive fields & under-18s:** Confirm classification of CV personal details (e.g., state of origin/LGA) and verify our parental-consent workflow.  
+6. **Staff working copies & audit logs:** Confirm adequacy of local folder/encryption/deletion-task rules, and recommended retention period for the append-only staff audit log.  
+7. **Breach notification:** Confirm internal timeline and template for NDPC / data-subject notification.  
+8. **Research Desk positioning:** Confirm public wording (*guided research, no ghostwriting*) aligns with Nigerian institutional policies.
 
-Payment is by manual bank transfer to a dedicated business account; there is no payment gateway and no card data. The customer states the sender name, amount and time. An operator then checks the real credit in the bank account, not a screenshot, records it, and confirms it against the payment. One bank credit can confirm only one payment. Work begins only after confirmation. An exact amount is paid, less is underpaid, more is overpaid (work starts for paid and overpaid). Refunds are recorded; a refund of an underpayment goes to the account the customer gives, and only an admin can open those details or record the refund as paid. Prices are held in an append-only history, and an old price is shown struck through only during a labelled promotion with an end date. The four current prices are placeholders marked as test prices.
+# **9\. Key questions for the Accountant**
 
-## 9. The emails the platform sends
+1. **Tax treatment & filings:** Ongoing tax obligations for service income received by manual bank transfer under **OLUTECH DIGITALHUB ENTERPRISES (BN 10065354\)**.  
+2. **Record retention:** Confirm whether **6 years** for payment, minimal business, and consent records satisfies Nigerian tax/accounting rules.  
+3. **Dedicated business account:** Confirm account setup requirements and reconciliation workflow (manual transfers now; Paystack later).  
+4. **Refunds, USD costs & unclaimed underpayments:** Accounting treatment for refunds, USD-denominated portal/tool costs billed against naira pricing, and unclaimed customer underpayments held after 3 days.  
+5. **VAT & small-company thresholds:** Confirm VAT applicability and invoicing format as revenue scales.  
+6. **Promotional pricing:** Confirm evidence needed to support reference-price (strikethrough) comparisons under Nigerian consumer-protection rules.
 
-| Email | To | Contains |
-| --- | --- | --- |
-| Delivery | The customer's verified address only | The finished files as attachments, the reference, the deletion date and what to do next |
-| Deletion warnings (two) and notice (one) | The customer | The reference, the date, a link to their request page. No name or document title (draft wording) |
-| Staff welcome and access-changed | The staff member | Their name, roles, what each allows, how to sign in with their own Google account and authenticator, and working rules (draft wording) |
-| Staff test email | The admin, to their own address | A short test message |
-
-Emails carry no password, no one-time code and no sign-in link. Reminder emails for test requests are never sent to real addresses.
-
-## 10. Security controls, in brief
-
-Browsers hold no privileged keys. Row-level security is on every table. Sensitive operations go through the server layer or database functions that check the caller, lock the rows they change and write the audit row in the same transaction. Staff need two-step verification, a live session limited to 10 minutes idle and four hours in total, one session each, and the server's proof on every request. Operators are limited to their doors in every staff function and in direct table reads. Customer files sit in a private bucket with no public path. Logs record the kind of failure and an error code only. A secret-leak scan runs after every build and fails if any server secret appears in the browser code. The platform has about 450 automated unit tests and about 500 database checks, and each change is also tested by deliberately breaking the code to confirm the tests fail. None of this is a security audit. A security review and a load test are planned before launch.
-
-## 11. What is not built, and what is not yet verified
-
-Not built: a payment gateway; the WhatsApp business API; expiring-link delivery; virus scanning of uploads; the admin template manager (so a service cannot yet be published, and no service is open to customers); the reviewer's screens; Yoruba, Hausa and Pidgin text on the screens (English only); a screen for staff to see the job log; reassigning a request from one operator to another.
-
-Not yet verified live: everything on Cloudflare (the scheduled jobs, the free plan's CPU and call limits, the staff proof header through the gateway); a real email through Resend from a verified domain; the Supabase terms on commercial use; and that the platform behaves under load.
-
-## 12. Questions for the data protection adviser
-
-1. Must the business register with the Nigeria Data Protection Commission as a controller or processor of major importance, and with what fees and deadlines?
-2. Which lawful basis applies to each service? The owner's view is contract for the requested service, and separate unticked consent for optional uses only.
-3. Transfers abroad: the database is in a European region, the site is served from a global network, and email passes through a provider whose processing location is unknown. What notices, contracts or safeguards are needed?
-4. Please review the draft privacy notice, terms, deletion schedule, the no-resend policy, and the statement of what is kept after deletion, including that the deleted request stays linked to the customer's account.
-5. Some registration portals forbid sharing logins. Is a one-time secret handled only by the assigned operator, shown once and wiped, acceptable? Which services should we not offer?
-6. How should access, correction and erasure requests interact with automatic deletion and the retained business record?
-7. Are the staff working-copy controls enough (folder by reference, disk encryption, deletion tasks with sign-off)?
-8. What is the breach notification process and timeline?
-9. Some customers may be under 18 (for example school candidates). What changes?
-10. What must the notice say about backups, given that the free plan has none and the paid plan keeps seven days?
-11. A refund request carries a bank account number, account name and bank. It is encrypted, shown only to an admin with a recorded reason, and wiped when paid. Is this adequate, and does it change the notice shown before the form?
-12. Scheduled emails: two warnings and an after-deletion notice. Does the notice, which confirms that a deletion happened, raise a concern? A row with no personal data is kept so it can be sent.
-13. An unpaid or unsettled request has its personal data deleted about a day after it expires. Is that proportionate, and should the customer be told by email? At present they are not.
-14. The CV's personal-details group is treated as sensitive by precaution, including state of origin and local government area, which can point to ethnic origin. Please confirm which fields are sensitive under the Act.
-15. Staff data: names, work email addresses, access, and a log of what each person did. What basis, notice and retention apply to staff, and should staff be told about the audit log?
-16. Registered staff receive a welcome email at the address the admin typed. Is any step needed to confirm the address belongs to the person?
-17. How long should the audit log be kept?
-18. Operational logs on the hosting platform contain request addresses (which include the request reference) and failure codes. Does their retention period need to appear in the notice?
-19. The job log (counts only, 45 days): does it need to appear in the notice?
-20. (Withdrawn from this briefing.) The wording of the research service belongs to the research platform, which is a separate system and will have its own briefing.
-
-## 13. Questions for the accountant
-
-1. Business registration and the tax treatment of service income received by bank transfer.
-2. How long must payment records be kept? This sets the retention of the minimal business record.
-3. Is a dedicated business account required for receipts?
-4. Treatment of refunds, and of costs billed in US dollars while prices are in naira.
-5. VAT or small-company thresholds that affect how prices are shown.
-6. A customer who pays less and does nothing has their request closed after three days; we keep the amount received and the bank credit. How long may we hold that money, how should it be treated in the accounts, and how should a later claim be verified? A customer who asks for a refund is paid to the account they give.
-
-## 14. Question on consumer pricing
-
-The site may show an old price struck through beside a lower offer price, only during a labelled promotion with an end date, and the old price is the genuine standard price. Do Nigerian consumer-protection rules restrict reference-price comparisons, and what evidence of the standard price should be kept?
-
-## 15. Decisions the owner has made and assumptions not yet confirmed
-
-Decided: bank transfer only at launch; Google sign-in only; the shortest retention period that works; separate staff and customer accounts; admin-managed staff; operators limited to requests that are unassigned or their own; English only at launch; a trial on free plans, with a review at three months.
-
-Assumed and not confirmed: the four placeholder prices; the sender address `hello@olutechworld.com`; the site address `cafe.olutechworld.com`, the one place the cafe's customers sign in; the 14-day grace period for CVs; the 24-hour purge window for unpaid requests; the 24-hour buffer after a customer confirms; the 45-day job log; the reminder, notice and staff-email wording; the lists of reasons an operator may give to view personal details; and the file count and size limits.
