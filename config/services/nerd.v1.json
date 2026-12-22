@@ -1,0 +1,286 @@
+{
+ "service": {
+  "slug": "nerd-enrolment",
+  "category": "guided-registrations",
+  "serviceClass": "remote"
+ },
+ "version": {
+  "number": 1,
+  "deliveryMode": "attachment",
+  "graceDays": 7
+ },
+ "formSchema": {
+  "version": 1,
+  "sections": [
+   {
+    "key": "about_you",
+    "fields": [
+     {
+      "key": "full_name",
+      "type": "text",
+      "required": true,
+      "maxLength": 120
+     },
+     {
+      "key": "phone",
+      "type": "phone",
+      "required": true
+     },
+     {
+      "key": "date_of_birth",
+      "type": "date",
+      "required": true,
+      "sensitive": true
+     },
+     {
+      "key": "nin",
+      "type": "text",
+      "required": true,
+      "maxLength": 11,
+      "sensitive": true,
+      "minLength": 11,
+      "digits": true
+     }
+    ]
+   },
+   {
+    "key": "school",
+    "fields": [
+     {
+      "key": "institution",
+      "type": "text",
+      "required": true,
+      "maxLength": 160
+     },
+     {
+      "key": "department",
+      "type": "text",
+      "required": true,
+      "maxLength": 160
+     },
+     {
+      "key": "matric_number",
+      "type": "text",
+      "required": true,
+      "maxLength": 160,
+      "sensitive": true
+     },
+     {
+      "key": "jamb_number",
+      "type": "text",
+      "required": true,
+      "maxLength": 160,
+      "sensitive": true
+     },
+     {
+      "key": "graduation_year",
+      "type": "text",
+      "required": true,
+      "maxLength": 4,
+      "minLength": 4
+     },
+     {
+      "key": "project_title",
+      "type": "text",
+      "required": true,
+      "maxLength": 300
+     },
+     {
+      "key": "supervisor_name",
+      "type": "text",
+      "required": true,
+      "maxLength": 160
+     }
+    ]
+   },
+   {
+    "key": "documents",
+    "fields": [
+     {
+      "key": "project_file",
+      "type": "file",
+      "required": true,
+      "accept": [
+       "application/pdf"
+      ],
+      "maxFiles": 1,
+      "maxBytes": 10485760
+     },
+     {
+      "key": "statement_of_result",
+      "type": "file",
+      "required": true,
+      "accept": [
+       "application/pdf",
+       "image/jpeg",
+       "image/png"
+      ],
+      "maxFiles": 1,
+      "maxBytes": 5242880
+     },
+     {
+      "key": "passport_photo",
+      "type": "file",
+      "required": true,
+      "accept": [
+       "image/jpeg",
+       "image/png"
+      ],
+      "maxFiles": 1,
+      "maxBytes": 2097152
+     },
+     {
+      "key": "nin_slip",
+      "type": "file",
+      "required": true,
+      "accept": [
+       "application/pdf",
+       "image/jpeg",
+       "image/png"
+      ],
+      "maxFiles": 1,
+      "maxBytes": 2097152
+     },
+     {
+      "key": "approval_page",
+      "type": "file",
+      "required": true,
+      "accept": [
+       "application/pdf",
+       "image/jpeg",
+       "image/png"
+      ],
+      "maxFiles": 1,
+      "maxBytes": 5242880
+     }
+    ]
+   }
+  ]
+ },
+ "pricingRules": {
+  "currency": "NGN",
+  "includedRevisions": 1,
+  "lines": [
+   {
+    "key": "enrolment_fee",
+    "type": "fee",
+    "priceKey": "enrolment_fee"
+   },
+   {
+    "key": "upload_fee",
+    "type": "fee",
+    "priceKey": "upload_fee"
+   },
+   {
+    "key": "service",
+    "type": "base",
+    "priceKey": "service"
+   },
+   {
+    "key": "payment_charges",
+    "type": "fee",
+    "priceKey": "payment_charges"
+   }
+  ]
+ },
+ "workflow": {
+  "version": 1,
+  "stages": [
+   {
+    "id": "payment",
+    "step": "confirm_payment",
+    "title": "Payment",
+    "next": "paid"
+   },
+   {
+    "id": "paid",
+    "step": "operator_task",
+    "title": "Enrolling and uploading",
+    "role": "operator",
+    "turnaroundWorkingDays": 1,
+    "next": "delivered"
+   },
+   {
+    "id": "delivered",
+    "step": "awaiting_customer_action",
+    "title": "Delivered, waiting for you",
+    "timeoutDays": "grace",
+    "on": {
+     "confirm": "completed",
+     "revision": "revision"
+    }
+   },
+   {
+    "id": "revision",
+    "step": "revision_loop",
+    "title": "Revision",
+    "includedRevisions": "pricing",
+    "next": "delivered"
+   },
+   {
+    "id": "completed",
+    "step": "delivery_confirmation",
+    "title": "Completed"
+   }
+  ]
+ },
+ "translations": {
+  "en": {
+   "labels": {
+    "service.name": "NERD enrolment and project upload",
+    "section.about_you": "About you",
+    "field.full_name": "Full name, as on your school record",
+    "field.phone": "Phone number",
+    "field.date_of_birth": "Date of birth",
+    "field.nin": "National Identification Number (NIN)",
+    "section.school": "Your school record",
+    "field.institution": "Institution",
+    "field.department": "Department and programme",
+    "field.matric_number": "Matriculation number",
+    "field.jamb_number": "JAMB registration number",
+    "field.graduation_year": "Year of graduation",
+    "field.project_title": "Project or thesis title",
+    "field.supervisor_name": "Supervisor's name",
+    "section.documents": "Your documents",
+    "field.project_file": "Project or thesis (PDF)",
+    "field.statement_of_result": "Statement of result",
+    "field.passport_photo": "Passport photograph",
+    "field.nin_slip": "NIN slip",
+    "field.approval_page": "Signed approval page",
+    "price.enrolment_fee": "NERD enrolment fee",
+    "price.upload_fee": "NERD project upload fee",
+    "price.service": "Our service charge",
+    "price.payment_charges": "Payment gateway charge and stamp duty"
+   },
+   "instructions": {
+    "field.approval_page": "The page your supervisor and department have signed. We cannot sign or supply it for you."
+   },
+   "messages": {
+    "notice.summary": "We use these details and documents only to enrol you on NERD and upload your project. We never ask for your portal password. We email your result to you, then delete your files and request details 7 days after delivery. We keep a minimal business record: reference, service, price, payment status, dates, delivery status and a checksum of each file."
+   },
+   "consentText": {
+    "notice.summary": "We use these details and documents only to enrol you on NERD and upload your project. We never ask for your portal password."
+   },
+   "scopeStatement": "We enrol you through our accredited centre, prepare and upload your project, and send you the result. You supply correct records and your signed approval page. NERD and your institution decide whether clearance is granted."
+  }
+ },
+ "prices": [
+  {
+   "priceKey": "enrolment_fee",
+   "listPriceMinor": 252000
+  },
+  {
+   "priceKey": "upload_fee",
+   "listPriceMinor": 475000
+  },
+  {
+   "priceKey": "service",
+   "listPriceMinor": 250000
+  },
+  {
+   "priceKey": "payment_charges",
+   "listPriceMinor": 23000
+  }
+ ],
+ "pricesNote": "Owner's price list, 21 December 2026."
+}

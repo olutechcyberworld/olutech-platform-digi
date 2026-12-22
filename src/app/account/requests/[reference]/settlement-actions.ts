@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyBusiness } from "@/lib/email/notify-business";
 import { revalidatePath } from "next/cache";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { getSensitiveCodec } from "@/lib/crypto/config";
@@ -44,6 +45,7 @@ export async function requestRefundAction(_previous: RefundState, formData: Form
     return { status: "rejected", code: "unexpected" };
   }
   revalidatePath(`/account/requests/${reference}`);
+  await notifyBusiness("Refund requested", reference);
   return { status: "ok" };
 }
 

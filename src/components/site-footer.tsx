@@ -13,6 +13,7 @@ export function SiteFooter() {
           <p className="mt-4 text-sm text-on-forest-muted">{m.brand}</p>
         </div>
         <nav className="flex gap-6 text-sm font-medium md:justify-end" aria-label={m.nav.legal}>
+          <Link href="/service-schedule" className="link">Service Schedule</Link>
           <Link href="/terms" className="link">Terms</Link>
           <Link href="/privacy" className="link">Privacy</Link>
         </nav>

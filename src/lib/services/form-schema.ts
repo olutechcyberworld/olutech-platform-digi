@@ -42,6 +42,8 @@ const fieldSchema = z
     optionLabels: z.enum(["translated", "literal"]).default("translated"),
     minLength: z.number().int().min(0).optional(),
     maxLength: z.number().int().positive().optional(),
+    /** Numbers only, for identifiers such as a NIN. */
+    digits: z.boolean().optional(),
     min: z.number().optional(),
     max: z.number().optional(),
     integer: z.boolean().optional(),

@@ -1,5 +1,6 @@
 "use client";
 
+import { updateRequestAction } from "@/app/account/requests/[reference]/edit/actions";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { submitRequestAction } from "@/app/services/[slug]/request/actions";
@@ -28,6 +29,8 @@ type Props = {
   signedIn: boolean;
   scopeStatement: string;
   noticeSummary: string;
+  /** Set when the customer is changing a request already submitted. */
+  edit?: { reference: string; values: Record<string, unknown> };
 };
 
 const input = "field";
@@ -63,7 +66,7 @@ function RequestFormInner(props: Props) {
 
   // The draft lives only in this browser tab. It is read once, when the form first appears in the browser.
   const [boot] = useState(() => {
-    const draft = loadDraft(window.sessionStorage, slug);
+    const draft = props.edit ? { values: props.edit.values, touched: Object.keys(props.edit.values), submissionToken: crypto.randomUUID() } : loadDraft(window.sessionStorage, slug);
     const start = new Set(draft?.touched ?? []);
     return { touched: start, values: applyDefaults(form, draft?.values ?? {}, start), token: draft?.submissionToken ?? crypto.randomUUID() };
   });
@@ -76,8 +79,8 @@ function RequestFormInner(props: Props) {
   const [focusKey, setFocusKey] = useState<{ key: string; n: number } | null>(null);
 
   useEffect(() => {
-    saveDraft(window.sessionStorage, { slug, submissionToken: token, values, touched: [...touched] });
-  }, [slug, token, values, touched]);
+    if (!props.edit) saveDraft(window.sessionStorage, { slug, submissionToken: token, values, touched: [...touched] });
+  }, [slug, token, values, touched, props.edit]);
 
   useEffect(() => {
     if (focusKey) document.getElementById(`q-${focusKey.key}`)?.focus();
@@ -87,7 +90,10 @@ function RequestFormInner(props: Props) {
   const sections = buildFormView({ form, translations, language, values, errors });
   const label = (key: string) => resolveText(translations, language, "labels", key)?.text ?? key;
 
+  const [confirming, setConfirming] = useState(false);
+
   function change(key: string, value: unknown) {
+    setConfirming(false);
     const nextTouched = new Set(touched).add(key);
     const next = { ...values };
     if (value === undefined || value === "") delete next[key];
@@ -114,8 +120,21 @@ function RequestFormInner(props: Props) {
       router.push(`/signin?next=${encodeURIComponent(pathname)}`);
       return;
     }
+    if (!confirming) {
+      setConfirming(true);
+      return;
+    }
     startTransition(async () => {
       try {
+        if (props.edit) {
+          const saved = await updateRequestAction({ reference: props.edit.reference, answers: values, acknowledged: ack });
+          if (saved.status === "ok") router.push(`/account/requests/${encodeURIComponent(props.edit.reference)}`);
+          else if (saved.status === "invalid") {
+            setErrors(saved.errors);
+            setMessage(m.form.checkAnswers);
+          } else setMessage(saved.message);
+          return;
+        }
         const result = await submitRequestAction({ slug, versionId: props.versionId, submissionToken: token, answers: values, acknowledged: ack });
         if (result.status === "ok") {
           clearDraft(window.sessionStorage, slug);
@@ -202,8 +221,23 @@ function RequestFormInner(props: Props) {
             ))}
           </div>
 
+          {confirming && (
+            <div role="status" className="mt-4 rounded-control border border-edge px-4 py-4 text-sm">
+              <h3 className="font-semibold">{m.form.checkDetails}</h3>
+              <dl className="mt-3 grid gap-2">
+                {sections.flatMap((sec) => sec.fields).filter((f) => !f.uploadLater && answered(f.value)).map((f) => (
+                  <div key={f.key}>
+                    <dt className="text-muted">{f.label}</dt>
+                    <dd className="break-words font-medium">{shown(f)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <button type="button" className="link mt-3" onClick={() => { setConfirming(false); window.scrollTo({ top: 0 }); }}>{m.form.editDetails}</button>
+            </div>
+          )}
+
           <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary press mt-4 w-full sm:w-auto">
-            {pending ? m.form.submitting : props.signedIn ? m.form.review : m.form.signInToSubmit}
+            {pending ? m.form.submitting : props.signedIn ? (confirming ? m.form.confirmSubmit : m.form.review) : m.form.signInToSubmit}
           </button>
           {!props.signedIn && <p className="mt-3 text-sm text-muted">{m.form.signInNote}</p>}
         </section>
@@ -238,6 +272,11 @@ function RequestFormInner(props: Props) {
       )}
     </form>
   );
+}
+
+function shown(f: ViewField): string {
+  const one = (v: unknown) => f.options?.find((o) => o.value === v)?.label ?? (v === true ? "Yes" : v === false ? "No" : String(v));
+  return Array.isArray(f.value) ? f.value.map(one).join(", ") : one(f.value);
 }
 
 function Question({ field: f, language, onChange }: { field: ViewField; language: Locale; onChange: (key: string, value: unknown) => void }) {
@@ -284,7 +323,7 @@ function Question({ field: f, language, onChange }: { field: ViewField; language
     control = <p className="mt-1.5 rounded-control border border-dashed border-edge px-3.5 py-2.5 text-sm text-muted">{m.form.uploadLater}</p>;
   } else {
     const type = f.type === "email" ? "email" : f.type === "phone" ? "tel" : f.type === "date" ? "date" : "text";
-    control = <input {...common} type={type} value={text} onChange={(e) => onChange(f.key, e.target.value)} className={input} />;
+    control = <input {...common} type={type} inputMode={f.digits ? "numeric" : undefined} maxLength={f.digits} value={text} onChange={(e) => onChange(f.key, e.target.value)} className={input} />;
   }
 
   return (

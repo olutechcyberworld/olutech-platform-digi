@@ -105,3 +105,15 @@ Reconciliation now lists top-ups and refunds paid with their bank credit or refe
 *Seed generation.* The seed migration that was applied before this patch (`20261130000200_seed_cv_service.sql`) is history and stays byte for byte as it was. The generator reproduces it only with `--legacy-door=1`. A service definition may no longer carry a `door`, and a seed made today names none.
 
 *Tested.* The ordinary suites run the finished schema; `npm run test:upgrade` builds a throwaway database up to patch 0013 with people holding roles in both doors, applies this migration twice, and checks the collapse, the summary roles, the log row and the views.
+
+## A27. A fee line that is always charged
+
+Pricing rules gain `fee`: a line with no condition, so official fees and our charge show separately. It is stored as an `add_on` price line.
+
+## A28. Turnaround in clock hours, and business notices
+
+Standard delivery is 24 clock hours from payment confirmation, weekends included. The business mailbox is told of new requests, reported payments, change requests, confirmations and refund requests.
+
+## A29. Editing a submitted request
+
+A customer may replace their answers while no staff member holds the request and the price is unchanged. Confirming a payment assigns the request, so editing closes then. A NIN is exactly 11 digits.

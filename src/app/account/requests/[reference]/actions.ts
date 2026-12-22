@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyBusiness } from "@/lib/email/notify-business";
 import { revalidatePath } from "next/cache";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { parseClaimForm, type ClaimFieldErrors } from "@/lib/payments/claim";
@@ -40,5 +41,6 @@ export async function claimPaymentAction(_previous: ClaimState, formData: FormDa
     return { status: "rejected", code: "unexpected" };
   }
   revalidatePath(`/account/requests/${reference}`);
+  await notifyBusiness("Payment reported", reference);
   return { status: "ok" };
 }

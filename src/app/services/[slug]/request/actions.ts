@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { notifyBusiness } from "@/lib/email/notify-business";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { submitRequestForCustomer, type RejectCode } from "@/lib/requests";
 import type { AnswerError } from "@/lib/services/answers";
@@ -46,6 +47,9 @@ export async function submitRequestAction(raw: unknown): Promise<SubmitActionRes
     rawAnswers: answers,
     acknowledged,
   });
-  if (result.ok) return { status: "ok", reference: result.request.reference };
+  if (result.ok) {
+    await notifyBusiness("New request", result.request.reference);
+    return { status: "ok", reference: result.request.reference };
+  }
   return result.kind === "invalid" ? { status: "invalid", errors: result.errors } : { status: "rejected", code: result.code };
 }

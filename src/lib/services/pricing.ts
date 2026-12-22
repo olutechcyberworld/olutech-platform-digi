@@ -4,7 +4,7 @@
  * `service_versions.pricing_rules` holds structure only. Amounts come from the price history (`current_prices`) and are
  * passed in, so a price change never edits a published version. The result mirrors `price_lines`: whole minor units
  * (kobo), the standard price kept beside the price charged, so a promotion can be audited later.
- * Only the four rule types in the specification exist; anything else needs code, and that limit is stated openly.
+ * Besides the four rule types in the specification, `fee` is a line always charged, so official fees show separately (A27). Only these exist; anything else needs code, and that limit is stated openly.
  */
 import { z } from "zod";
 import { evaluateCondition, type Answers } from "./answers";
@@ -14,7 +14,7 @@ import { allFields } from "./form-schema";
 const lineRule = z
   .object({
     key: keySchema,
-    type: z.enum(["base", "per_unit", "add_on", "conditional"]),
+    type: z.enum(["base", "fee", "per_unit", "add_on", "conditional"]),
     priceKey: keySchema,
     /** add_on and conditional lines apply only when this holds. */
     when: conditionSchema.optional(),
@@ -43,6 +43,7 @@ export const pricingRulesSchema = z
         bases += 1;
         if (l.when || l.quantityField) problem(`base line "${l.key}" cannot have a condition or quantity`);
       }
+      if (l.type === "fee" && (l.when || l.quantityField)) problem(`fee line "${l.key}" is always charged, so it takes no condition or quantity`);
       if ((l.type === "add_on" || l.type === "conditional") && !l.when) problem(`${l.type} line "${l.key}" needs a "when" condition`);
       if (l.type === "per_unit" && !l.quantityField) problem(`per_unit line "${l.key}" needs a quantityField`);
       if (l.type !== "per_unit" && l.quantityField) problem(`only per_unit lines take a quantityField ("${l.key}")`);
@@ -96,7 +97,7 @@ export class PricingError extends Error {
   }
 }
 
-const LINE_TYPE = { base: "base", per_unit: "per_unit", add_on: "add_on", conditional: "adjustment" } as const;
+const LINE_TYPE = { base: "base", fee: "add_on", per_unit: "per_unit", add_on: "add_on", conditional: "adjustment" } as const;
 
 /** Pass cleaned answers from `validateAnswers`, so hidden questions cannot change the price. */
 export function calculateQuote(rules: PricingRules, answers: Answers, prices: PriceTable): Quote {

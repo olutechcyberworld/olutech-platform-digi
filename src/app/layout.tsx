@@ -1,3 +1,4 @@
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 // Fonts are served from this site, never from a font host. The variable files carry every weight in one request each,
@@ -25,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <WhatsAppButton />
+      </body>
     </html>
   );
 }

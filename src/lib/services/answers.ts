@@ -65,6 +65,7 @@ function checkValue(f: FormField, raw: unknown, now: Date): Checked {
       if (typeof raw !== "string") return fail("wrong_type");
       const value = raw.normalize("NFC").trim();
       if (CONTROL.test(value) || (f.type === "text" && /[\r\n]/.test(value))) return fail("invalid_characters");
+      if (f.digits && !/^[0-9]*$/.test(value)) return fail("invalid_characters");
       const n = length(value);
       if (n < (f.minLength ?? 0)) return fail("too_short");
       if (n > (f.maxLength ?? DEFAULT_MAX[f.type])) return fail("too_long");

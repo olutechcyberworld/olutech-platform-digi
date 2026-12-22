@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyBusiness } from "@/lib/email/notify-business";
 import { revalidatePath } from "next/cache";
 import { getCurrentCustomer } from "@/lib/auth/customer";
 import { CustomerActionRejected, confirmDelivery, registerUpload, removeUpload, requestRevision, type CustomerReason } from "@/lib/documents/db";
@@ -111,6 +112,7 @@ export async function requestRevisionAction(_previous: DeliveryActionState, form
     return rejected(reasonOf(error));
   }
   revalidatePath(`/account/requests/${reference}`);
+  await notifyBusiness("Change requested", reference);
   return { status: "ok" };
 }
 
@@ -130,5 +132,6 @@ export async function confirmDeliveryAction(_previous: DeliveryActionState, form
     return rejected(reasonOf(error));
   }
   revalidatePath(`/account/requests/${reference}`);
+  await notifyBusiness("Delivery confirmed", reference);
   return { status: "ok" };
 }

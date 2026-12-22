@@ -80,6 +80,8 @@ async function RequestStatus({ params }: { params: Params }) {
   }
   const missingRequired = questions.filter((q) => q.required && !uploads.some((u) => u.field_key === q.key)).map((q) => q.label);
   const confirmedAt = payment?.confirmed_at ? new Date(payment.confirmed_at) : null;
+  // The edit page itself refuses once a staff member holds the request.
+  const editable = ticket.status === "awaiting_payment";
   const expected = service?.workflow && confirmedAt ? turnaroundDue(service.workflow, confirmedAt) : null;
   const to = sentTo ?? "your email address";
   const d = getMessages().services.request.delivery;
@@ -129,6 +131,7 @@ async function RequestStatus({ params }: { params: Params }) {
       <Link href="/account" className="link inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"><Icon name="back" size={16} />{m.yourRequests}</Link>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <h1 className="font-mono text-3xl font-semibold tracking-wider sm:text-4xl">{ticket.reference}</h1>
+        {editable && <Link href={`/account/requests/${ticket.reference}/edit`} className="link">Edit my details</Link>}
         <StatusBadge tone={headlineTone}>{headline}</StatusBadge>
       </div>
       <p className="mt-2 text-muted">{ticket.summary ? `${ticket.summary}. ` : ""}{fill(m.placedOn, { date: formatLagos(ticket.created_at as string) })}</p>

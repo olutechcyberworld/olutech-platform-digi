@@ -119,7 +119,7 @@ describe("working days in Nigerian time", () => {
     expect(() => addWorkingDays(new Date(), 1.5)).toThrow();
   });
   it("gives the first delivery time from the workflow", () => {
-    expect(turnaroundDue(parseWorkflow(cv), at("2026-12-11T14:00:00Z"))?.toISOString()).toBe("2026-12-15T14:00:00.000Z");
+    expect(turnaroundDue(parseWorkflow(cv), at("2026-12-11T14:00:00Z"))?.toISOString()).toBe("2026-12-12T14:00:00.000Z");
     const none = parseWorkflow({ version: 1, stages: [{ id: "payment", step: "confirm_payment", title: "P", next: "done" }, { id: "done", step: "delivery_confirmation", title: "D" }] });
     expect(turnaroundDue(none, new Date())).toBeNull();
   });

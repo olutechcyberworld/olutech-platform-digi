@@ -11,6 +11,7 @@ export type ViewOption = { value: string; label: string };
 export type ViewField = {
   key: string;
   type: FieldType;
+  digits?: number;
   label: string;
   help?: string;
   required: boolean;
@@ -65,6 +66,7 @@ export function buildFormView(args: {
         help: text("instructions", `field.${f.key}`),
         required: f.required,
         sensitive: f.sensitive,
+        digits: f.digits ? f.maxLength : undefined,
         options: hasOptions
           ? (f.options ?? []).map((value) => ({
               value,
