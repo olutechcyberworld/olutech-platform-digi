@@ -1,6 +1,7 @@
 -- CV service seed tests. One transaction, rolled back at the end.
 \set ON_ERROR_STOP on
 begin;
+update public.app_settings set value = 'true'::jsonb where key = 'require_second_approver'; -- the two-person rule, when switched on
 
 do $$
 declare

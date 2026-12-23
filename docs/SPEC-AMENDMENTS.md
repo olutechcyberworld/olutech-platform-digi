@@ -117,3 +117,23 @@ Standard delivery is 24 clock hours from payment confirmation, weekends included
 ## A29. Editing a submitted request
 
 A customer may replace their answers while no staff member holds the request and the price is unchanged. Confirming a payment assigns the request, so editing closes then. A NIN is exactly 11 digits.
+
+## A30. One admin may publish
+
+A single admin may publish a service after ticking that the preview was checked, and is recorded as both approver and publisher and as the reviewer of the English text. Setting `require_second_approver` to true restores the two-person rule.
+
+## A31. Editing services
+
+An admin edits a draft (wording, required questions, removals, new questions), starts a new version of a published service, or creates a service from an existing one.
+
+## A32. Charges and express
+
+An admin renames, adds and removes charges on a draft and may offer express, with a fee and a time in hours. Express is an optional question on the form, a separate price line and an earlier deadline.
+
+## A33. Creating and withdrawing services
+
+An admin creates a service from a blank form, marks it unavailable, restores it, or removes it. Removal hides it and keeps its requests and records. Questions can be short text, numbers only, email, a list with one or several choices, long text, whole number, date, phone, yes or no, or a file.
+
+## A34. Categories
+
+An admin adds, renames and deletes service categories (only when empty) and moves services between them.

@@ -47,7 +47,10 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
     console.error("staff ticket page: could not load the service details");
   }
   const labels = service?.labels ?? {};
-  const due = service?.workflow && t.paid_at ? turnaroundDue(service.workflow, new Date(t.paid_at)) : null;
+  const { data: expressLine } = await createAdminClient()
+    .from("price_lines").select("id, tickets!inner(reference)").eq("price_key", "express").eq("tickets.reference", reference).limit(1);
+  const express = Boolean(expressLine?.length);
+  const due = service?.workflow && t.paid_at ? turnaroundDue(service.workflow, new Date(t.paid_at), express) : null;
   const inWork = t.status === "in_progress" && (t.stage === "paid" || t.stage === "revision");
   const uploads = detail.documents.filter((d) => d.kind === "upload");
   const deliverables = detail.documents.filter((d) => d.kind === "deliverable");
@@ -60,6 +63,7 @@ async function Content({ params, searchParams }: { params: Params; searchParams:
       <p className="font-mono text-2xl font-semibold tracking-wider">{t.reference}</p>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">{t.service_slug}<StatusBadge status={t.status}>{statusLabel(t.status)}</StatusBadge>{t.stage && <span>stage: {t.stage}</span>}{t.is_test && <span className="chip">test</span>}</p>
       <dl className="mt-4 grid max-w-3xl gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+        {express && <div><dt className="text-muted">Priority</dt><dd className="font-semibold">EXPRESS</dd></div>}
         {t.paid_at && <div><dt className="text-muted">Payment confirmed</dt><dd>{formatLagos(t.paid_at)}</dd></div>}
         {due && <div><dt className="text-muted">First delivery due (working days)</dt><dd>{formatLagos(due.toISOString())}</dd></div>}
         {t.delivered_at && <div><dt className="text-muted">Last sent</dt><dd>{formatLagos(t.delivered_at)}</dd></div>}

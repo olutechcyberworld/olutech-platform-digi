@@ -26,6 +26,7 @@ const stageSchema = z
     /** Working days from payment confirmation to the first delivery (Monday to Friday, Nigerian time; public holidays are not counted out). */
     turnaroundWorkingDays: z.number().int().min(1).max(30).optional(),
     turnaroundHours: z.number().int().min(1).max(720).optional(),
+    expressHours: z.number().int().min(1).max(23).optional(),
     /** How long the customer has before their files are deleted: the service version's grace period, or a number of days. */
     timeoutDays: z.union([z.literal("grace"), z.number().int().min(1).max(30)]).optional(),
     /** Revisions included in the price: the pricing rules' number, or a fixed number. */
@@ -149,8 +150,8 @@ export function addWorkingDays(from: Date, days: number): Date {
 }
 
 /** When the first delivery is due, counted from payment confirmation, or null if the workflow promises no turnaround. */
-export function turnaroundDue(wf: Workflow, confirmedAt: Date): Date | null {
+export function turnaroundDue(wf: Workflow, confirmedAt: Date, express = false): Date | null {
   const task = wf.stages.find((s) => s.step === "operator_task" && s.turnaroundWorkingDays);
   // The cafe runs every day: standard delivery is 24 clock hours unless a stage sets its own number (A28).
-  return task ? new Date(confirmedAt.getTime() + (task.turnaroundHours ?? 24) * 3_600_000) : null;
+  return task ? new Date(confirmedAt.getTime() + ((express ? task.expressHours : undefined) ?? task.turnaroundHours ?? 24) * 3_600_000) : null;
 }

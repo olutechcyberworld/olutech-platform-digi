@@ -98,7 +98,7 @@ async function Content() {
                 <section className="stack-card rise p-5" style={{ "--i": 3 } as React.CSSProperties}>
                   <h2 className="section-title">Team</h2>
                   <p className="mt-2 text-sm text-muted">Register staff, choose their roles, and see who has signed in.</p>
-                  <div className="mt-4"><Link href="/staff/team" className="btn btn-secondary btn-sm">Open team</Link></div>
+                  <div className="mt-4"><Link href="/staff/team" className="btn btn-secondary btn-sm">Open team</Link> <Link href="/staff/services" className="btn btn-secondary btn-sm">Services and prices</Link></div>
                 </section>
               )}
             </div>

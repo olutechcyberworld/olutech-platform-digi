@@ -47,7 +47,7 @@ async function RequestStatus({ params }: { params: Params }) {
   // Row-level security returns only this customer's own ticket, so a guessed reference shows nothing.
   const { data: ticket } = await supabase
     .from("tickets")
-    .select("id, reference, status, current_stage, is_test, created_at, summary, service_version_id, delivered_at, purge_due_at, purged_at, revisions_used, payments(id, reference, amount_expected_minor, amount_received_minor, settle_by, topup_claimed_at, currency, status, expires_at, payment_method_id, amount_claimed_minor, claimed_paid_at, sender_name, confirmed_at), price_lines(description, quantity, amount_minor, currency), documents(id, kind, field_key, original_filename, size_bytes, deleted_at)")
+    .select("id, reference, status, current_stage, is_test, created_at, summary, service_version_id, delivered_at, purge_due_at, purged_at, revisions_used, payments(id, reference, amount_expected_minor, amount_received_minor, settle_by, topup_claimed_at, currency, status, expires_at, payment_method_id, amount_claimed_minor, claimed_paid_at, sender_name, confirmed_at), price_lines(price_key, description, quantity, amount_minor, currency), documents(id, kind, field_key, original_filename, size_bytes, deleted_at)")
     .eq("reference", reference)
     .maybeSingle();
   if (!ticket) notFound();
@@ -82,7 +82,7 @@ async function RequestStatus({ params }: { params: Params }) {
   const confirmedAt = payment?.confirmed_at ? new Date(payment.confirmed_at) : null;
   // The edit page itself refuses once a staff member holds the request.
   const editable = ticket.status === "awaiting_payment";
-  const expected = service?.workflow && confirmedAt ? turnaroundDue(service.workflow, confirmedAt) : null;
+  const expected = service?.workflow && confirmedAt ? turnaroundDue(service.workflow, confirmedAt, ticket.price_lines.some((l: { price_key?: string | null }) => l.price_key === "express")) : null;
   const to = sentTo ?? "your email address";
   const d = getMessages().services.request.delivery;
   const f = getMessages().services.request.files;

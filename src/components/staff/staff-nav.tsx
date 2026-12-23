@@ -15,6 +15,8 @@ export const TEAM_ITEM: AppNavItem = { href: "/staff/team", label: "Team", icon:
 
 type Variant = "console" | "strip";
 
+export const SERVICES_ITEM: AppNavItem = { href: "/staff/services", label: "Services", icon: "checklist", match: "/staff/services" };
+
 /** The frame appears at once with the common links; an admin's extra link joins when the role is known. */
 function NavSkeleton({ variant }: { variant: Variant }) {
   return <AppNav items={STAFF_ITEMS} variant={variant} />;
@@ -23,7 +25,7 @@ function NavSkeleton({ variant }: { variant: Variant }) {
 export async function RoleAwareNav({ variant }: { variant: Variant }) {
   const { state } = await getStaffContext();
   const isAdmin = state.state === "ready" && state.staff.role === "admin";
-  return <AppNav items={isAdmin ? [...STAFF_ITEMS, TEAM_ITEM] : STAFF_ITEMS} variant={variant} />;
+  return <AppNav items={isAdmin ? [...STAFF_ITEMS, SERVICES_ITEM, TEAM_ITEM] : STAFF_ITEMS} variant={variant} />;
 }
 
 export function StaffNav({ variant }: { variant: Variant }) {

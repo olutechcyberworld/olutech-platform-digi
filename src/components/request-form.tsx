@@ -182,7 +182,7 @@ function RequestFormInner(props: Props) {
               <span className="section-title">{section.title}{!needed[si] && <span className="font-sans text-sm font-normal text-muted"> ({m.form.optional})</span>}</span>
             </div>
             {section.fields.map((f) => (
-              <Question key={f.key} field={f} language={language} onChange={change} />
+              <Question fee={props.prices.express?.offerMinor} key={f.key} field={f} language={language} onChange={change} />
             ))}
           </fieldset>
         ))}
@@ -279,8 +279,10 @@ function shown(f: ViewField): string {
   return Array.isArray(f.value) ? f.value.map(one).join(", ") : one(f.value);
 }
 
-function Question({ field: f, language, onChange }: { field: ViewField; language: Locale; onChange: (key: string, value: unknown) => void }) {
+function Question({ field: raw, fee, language, onChange }: { fee?: number; field: ViewField; language: Locale; onChange: (key: string, value: unknown) => void }) {
   const m = getMessages(language).services;
+  // The express question states its own fee, taken from the current price.
+  const f = raw.key === "express" && fee ? { ...raw, label: `${raw.label} (+₦${(fee / 100).toLocaleString("en-NG")})` } : raw;
   const id = `q-${f.key}`;
   const describedBy = [f.help ? `${id}-help` : null, f.error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
   const text = typeof f.value === "string" ? f.value : "";

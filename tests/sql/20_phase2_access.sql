@@ -1,6 +1,7 @@
 -- Phase 2 access-control and integrity tests. Everything runs in one transaction that is rolled back.
 \set ON_ERROR_STOP on
 begin;
+update public.app_settings set value = 'true'::jsonb where key = 'require_second_approver'; -- the two-person rule, when switched on
 
 create schema t;
 create function t.id(n text) returns uuid language sql immutable as $$ select md5(n)::uuid $$;
