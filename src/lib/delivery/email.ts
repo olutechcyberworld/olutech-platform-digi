@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long", year: "numeric" });
@@ -23,7 +25,7 @@ export function composeDeliveryEmail(input: { reference: string; fileNames: stri
     "",
     `Your request page: ${page}`,
     "",
-    "Olutech Cyberworld DigitalHub",
+    `${BRAND.name}`,
   ];
   const html = [
     `<p>Your documents for request <strong>${escapeHtml(input.reference)}</strong> are attached.</p>`,
@@ -35,7 +37,7 @@ export function composeDeliveryEmail(input: { reference: string; fileNames: stri
     "</ol>",
     `<p>If you do nothing, we delete your files from our systems on <strong>${escapeHtml(date)}</strong>. After that date we cannot send them again, so keep your own copy.</p>`,
     `<p><a href="${escapeHtml(page)}">Your request page</a></p>`,
-    "<p>Olutech Cyberworld DigitalHub</p>",
+    `<p>${BRAND.name}</p>`,
   ].join("\n");
   return { subject, text: lines.join("\n"), html };
 }

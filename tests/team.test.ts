@@ -70,7 +70,7 @@ describe("the welcome email", () => {
     expect(m.text).toContain("ngozi@example.test");
     expect(m.text).toMatch(/authenticator/i);
     expect(m.text).toContain("Any other Google account is refused.");
-    expect(m.subject).toMatch(/added to the Olutech Cyberworld DigitalHub staff/);
+    expect(m.subject).toMatch(/added to the Olutech e-Services Desk staff/);
   });
   it("describes an operator's work step by step, and says nothing about doors or research", () => {
     const t = mail().text;

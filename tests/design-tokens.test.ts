@@ -8,7 +8,8 @@ function declared(block: string): Record<string, string> {
   return Object.fromEntries([...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/gi)].map((m) => [m[1], m[2].toLowerCase()]));
 }
 const light = declared(/:root \{([^}]*)\}/.exec(css)![1]);
-const dark = declared(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/.exec(css)![1]);
+const dark = declared(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/.exec(css)![1]);
+const chosenDark = declared(/:root\[data-theme="dark"\] \{([^}]*)\}/.exec(css)![1]);
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -20,6 +21,9 @@ function ratio(a: string, b: string): number {
 }
 
 describe("the colour tokens", () => {
+  it("are the same whether dark comes from the device or from the button", () => {
+    expect(chosenDark).toEqual(dark);
+  });
   // Brand constants: the same in both schemes, so the dark block does not repeat them.
   const SAME_IN_BOTH = ["leaf", "sun", "on-sun", "forest-2", "on-forest", "on-forest-muted", "forest-line", "bright", "on-bright", "on-bar"];
   it("are defined for the dark scheme too, unless they are brand constants that never change", () => {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { CafeSite } from "@/components/cafe-site";
 import { PageShell } from "@/components/page-shell";
 import { getMessages } from "@/lib/i18n";
+import { listCatalogue } from "@/lib/services/catalogue";
 
 const site = getMessages().cafeSite;
 
@@ -17,10 +19,17 @@ export function generateMetadata(): Metadata {
   return { title: site.metaTitle, description: site.metaDescription, alternates: canonical ? { canonical } : undefined };
 }
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  let services: Awaited<ReturnType<typeof listCatalogue>> = [];
+  try {
+    services = await listCatalogue();
+  } catch {
+    console.error("home: catalogue unavailable");
+  }
   return (
     <PageShell bleed>
-      <CafeSite />
+      <CafeSite services={services} />
     </PageShell>
   );
 }

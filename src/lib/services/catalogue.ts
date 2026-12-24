@@ -3,7 +3,7 @@ import { createSupabaseRequestDb } from "@/lib/requests/supabase-db";
 import type { RequestVersion } from "@/lib/requests/prepare";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseFormSchema, type FormSchema } from "./form-schema";
-import { parsePricingRules, type PriceTable, type PricingRules } from "./pricing";
+import { calculateQuote, parsePricingRules, type PriceTable, type PricingRules } from "./pricing";
 
 export type ServiceView = {
   slug: string;
@@ -101,4 +101,42 @@ export async function listPreviewServices(): Promise<ServiceName[]> {
   for (const v of versions ?? []) if (!newest.has(v.service_id as string)) newest.set(v.service_id as string, v.id as string);
   const rows = candidates.filter((c) => newest.has(c.id as string)).map((c) => ({ slug: c.slug as string, versionId: newest.get(c.id as string)! }));
   return namesFor(admin, rows);
+}
+
+export type CatalogueItem = { slug: string; name: string; category: string; priceMinor: number | null; from?: boolean };
+
+/** Live services with category and starting price, in a fixed number of queries (Workers limits subrequests). */
+export async function listCatalogue(): Promise<CatalogueItem[]> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("available_services").select("id, slug, current_version_id, category_labels");
+  const rows = (data ?? []).filter((s) => s.current_version_id);
+  if (rows.length === 0) return [];
+  const [names, versions, prices] = await Promise.all([
+    namesFor(admin, rows.map((r) => ({ slug: r.slug as string, versionId: r.current_version_id as string }))),
+    admin.from("service_versions").select("id, pricing_rules").in("id", rows.map((r) => r.current_version_id as string)),
+    admin.from("current_prices_all").select("service_id, price_key, list_price_minor, offer_price_minor").in("service_id", rows.map((r) => r.id as string)),
+  ]);
+  const items = rows.map((r) => {
+    const table: PriceTable = {};
+    for (const p of prices.data ?? []) {
+      if (p.service_id === r.id) table[p.price_key as string] = { offerMinor: Number(p.offer_price_minor), listMinor: Number(p.list_price_minor) };
+    }
+    let priceMinor: number | null = null;
+    let from = false;
+    try {
+      const rules = parsePricingRules((versions.data ?? []).find((v) => v.id === r.current_version_id)?.pricing_rules);
+      from = rules.lines.some((l) => l.type !== "base" && l.type !== "fee");
+      priceMinor = calculateQuote(rules, {}, table).totalMinor || null;
+    } catch {
+      priceMinor = null; // The price depends on answers; the service page shows it.
+    }
+    return {
+      slug: r.slug as string,
+      name: names.find((n) => n.slug === r.slug)?.name ?? (r.slug as string),
+      category: (r.category_labels as Record<string, string> | null)?.en ?? "",
+      priceMinor,
+      from,
+    };
+  });
+  return items.sort((a, b) => Number(b.slug.startsWith("nerd")) - Number(a.slug.startsWith("nerd")) || a.name.localeCompare(b.name));
 }

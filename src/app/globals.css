@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Olutech Cyberworld DigitalHub: design tokens and shared classes.
+ * Olutech e-Services Desk: design tokens and shared classes.
  * The reasoning behind every value is in DESIGN.md at the project root. Pages use these names, never raw colours.
  *
  * Contrast (measured): body, muted and link text are at least 5:1 on both paper and surface in both schemes; control
@@ -41,7 +41,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --paper: #0b1610;
     --surface: #12231a;
@@ -63,6 +63,33 @@
     --mint: #163a25;
     --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.7);
   }
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #0b1610;
+    --surface: #12231a;
+    --wash: #182c20;
+    --ink: #e6efe8;
+    --muted: #9cb0a1;
+    --line: #223a2b;
+    --edge: #5f7a68;
+    --signal: #3dd070;
+    --on-signal: #04200e;
+    --leaf: #01a130;
+    --sun: #f2b01e;
+    --on-sun: #1b1405;
+    --danger: #ff8f85;
+    --focus: #f2b01e;
+    --bar: #07110b;
+    --on-bar: #e6efe8;
+    --forest: #0b2e1b;
+    --mint: #163a25;
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.7);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {

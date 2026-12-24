@@ -26,13 +26,28 @@ async function ServiceContent({ params }: { params: Params }) {
   const name = resolveText(translations, "en", "labels", "service.name")?.text ?? slug;
   const scope = translations.en?.scopeStatement;
   const prices = buildPriceList(service.rules, service.prices, translations, "en");
+  const files = service.form.sections
+    .flatMap((s) => s.fields)
+    .filter((f) => f.type === "file")
+    .map((f) => ({ key: f.key, label: resolveText(translations, "en", "labels", `field.${f.key}`)?.text ?? f.key }));
 
   return (
     <>
       {!service.live && <p role="note" className="notice mb-6">{m.previewBanner}</p>}
+      <nav aria-label="Breadcrumb" className="mb-3 text-sm text-muted">
+        <Link href="/services" className="link">{m.allServices}</Link> / <span aria-current="page">{name}</span>
+      </nav>
       <h1 className="page-title">{name}</h1>
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-14">
-        <div>
+        <div className="grid gap-8">
+          {files.length > 0 && (
+            <section>
+              <h2 className="section-title">{m.prepareHeading}</h2>
+              <ul className="mt-3 list-disc pl-5 leading-relaxed">
+                {files.map((f) => <li key={f.key}>{f.label}</li>)}
+              </ul>
+            </section>
+          )}
           {scope && (
             <section>
               <h2 className="section-title">{m.scopeHeading}</h2>
@@ -40,7 +55,7 @@ async function ServiceContent({ params }: { params: Params }) {
             </section>
           )}
         </div>
-        <aside className="card p-6 lg:sticky lg:top-6">
+        <aside className="card order-first p-6 lg:sticky lg:top-6 lg:order-last">
           {prices.length > 0 && (
             <section>
               <h2 className="section-title">{m.priceHeading}</h2>
@@ -59,7 +74,6 @@ async function ServiceContent({ params }: { params: Params }) {
           </Link>
         </aside>
       </div>
-      <p className="mt-10"><Link href="/services" className="link text-sm text-muted">{m.allServices}</Link></p>
     </>
   );
 }

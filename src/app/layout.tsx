@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
@@ -9,8 +10,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Olutech Cyberworld DigitalHub",
-    template: "%s | Olutech Cyberworld DigitalHub",
+    default: `${BRAND.name}`,
+    template: `%s | ${BRAND.name}`,
   },
   description: "Assisted online services for students and working professionals.",
 };
@@ -25,7 +26,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Applies a saved choice before the first paint, so the page does not flash. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}` }} />
+      </head>
       <body>
         {children}
         <WhatsAppButton />

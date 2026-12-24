@@ -1,161 +1,62 @@
 import Link from "next/link";
 import { BrandArc } from "@/components/brand-arc";
-import { CafeArt } from "@/components/cafe-art";
-import { PendingMark } from "@/components/pending-link";
+import { ServiceCards } from "@/components/service-cards";
 import { getMessages } from "@/lib/i18n";
+import type { CatalogueItem } from "@/lib/services/catalogue";
 
-const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
-
-/**
- * The cafe's home page (layout A, with the bleed hero). Its words come from `cafeSite` in en.ts. It says nothing about which
- * services are open: a visitor learns that at the service itself. Every claim restates what the service pages and the
- * platform already say (DESIGN.md section 10).
- */
-export function CafeSite() {
-  const m = getMessages();
-  const site = m.cafeSite;
-  const d = m.cafe;
-  const art = <CafeArt className="h-16 w-24 text-signal sm:h-20 sm:w-28" />;
-
+/** The home page. Words come from `cafeSite` in en.ts; services and prices come from the database. */
+export function CafeSite({ services = [] }: { services?: CatalogueItem[] }) {
+  const t = getMessages().cafeSite;
   return (
     <>
-      <section aria-labelledby={`cafe-title`} className="band-forest relative overflow-hidden pt-36 pb-20 sm:pt-44 sm:pb-28">
-        <BrandArc className="pointer-events-none absolute -right-48 -top-36 size-[46rem] text-forest-2 sm:-right-24 lg:-right-10" />
-        <div className="wrap relative grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-          <div className="enter">
-            <p className="font-display text-lg font-bold text-bright" style={rise(0)}>
-              {d.official}<span className="ml-3 text-sm font-medium text-on-forest-muted">{d.descriptor}</span>
-            </p>
-            <h1 id={`cafe-title`} className="h-hero mt-4 max-w-[16ch]" style={rise(1)}>{site.title}</h1>
-            <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-on-forest-muted sm:text-xl" style={rise(2)}>{site.intro}</p>
-            <div className="mt-9 flex flex-wrap gap-3" style={rise(3)}>
-              <Link href={site.primary.href} className="btn btn-bright press">{site.primary.label}<PendingMark /></Link>
-              <Link href={site.secondary.href} className="btn btn-ghost-light press">{site.secondary.label}</Link>
-            </div>
-            <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-sm font-medium" style={rise(4)}>
-              {site.assure.map((a) => (
-                <li key={a} className="flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-bright" />{a}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="mx-auto w-full max-w-sm lg:max-w-none lg:justify-self-end lg:w-[27rem]" style={{ animation: "rise 800ms var(--ease-out) 350ms both" }}>
-            <div className="stack-card p-6 text-ink sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <h2 className="font-display text-xl font-bold leading-snug">{site.panel.heading}</h2>
-                {art}
-              </div>
-              <ul className="mt-5 grid gap-3">
-                {site.panel.items.map((x) => (
-                  <li key={x} className="flex gap-3"><span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-signal" /><span>{x}</span></li>
-                ))}
-              </ul>
-              <p className="mt-6 border-t border-line pt-4 text-sm text-muted">{site.panel.note}</p>
-            </div>
-          </div>
+      <section aria-labelledby="home-title" className="band-forest relative overflow-hidden pt-36 pb-16 sm:pt-44 sm:pb-20">
+        <BrandArc className="pointer-events-none absolute -right-48 -top-36 size-[46rem] text-forest-2 sm:-right-24" />
+        <div className="wrap relative">
+          <h1 id="home-title" className="h-hero max-w-[14ch]">{t.title}</h1>
+          <p className="mt-5 max-w-[44ch] text-lg text-on-forest-muted sm:text-xl">{t.intro}</p>
+          <form action="/services" role="search" className="mt-8 flex max-w-xl gap-2">
+            <input name="q" type="search" aria-label={t.searchLabel} placeholder={t.searchHint} className="field min-w-0 flex-1 text-ink" />
+            <button type="submit" className="btn btn-bright press">{t.search}</button>
+          </form>
         </div>
       </section>
 
-      {/* What we do: a list of rows rather than a grid of cards, because each one has a sentence of its own to say. */}
-      <section id="what" aria-labelledby={`cafe-what`} className="section-gap scroll-mt-8">
+      <section id="home-services" aria-labelledby="home-list" className="section-gap">
         <div className="wrap">
-          <div className="grid gap-4 md:grid-cols-[1fr_1fr] md:items-end">
-            <h2 id={`cafe-what`} className="h-section max-w-[16ch]">{site.whatHeading}</h2>
-            <p className="max-w-[52ch] text-muted md:justify-self-end">{site.whatIntro}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="home-list" className="h-section">{t.listHeading}</h2>
+            <Link href="/services" className="link font-semibold">{t.all}</Link>
           </div>
-          <ul className="mt-12 border-b border-line">
-            {site.families.map((f) => (
-              <li key={f.title} className="grid gap-6 border-t border-line py-9 md:grid-cols-[0.9fr_1.1fr] md:gap-14">
-                <div>
-                  <h3 className="font-display text-2xl font-bold leading-snug">{f.title}</h3>
-                  <p className="mt-3 max-w-[34ch] text-lg leading-relaxed text-muted">{f.lead}</p>
-                </div>
-                <div>
-                  <ul className="grid gap-3">
-                    {f.points.map((p) => (
-                      <li key={p} className="flex gap-3"><span aria-hidden className="mt-2.5 size-2 shrink-0 rounded-full bg-signal" /><span className="max-w-[56ch]">{p}</span></li>
-                    ))}
-                  </ul>
-                  <Link href={f.href} className="btn btn-secondary press mt-6">{f.cta}<PendingMark /></Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ServiceCards items={services.slice(0, 6)} />
         </div>
       </section>
 
-      {/* Where the line is: what we do and what stays with the customer. */}
-      <section aria-labelledby={`cafe-line`} className="border-y border-line bg-surface section-gap">
+      <section aria-labelledby="home-how" className="border-y border-line bg-surface section-gap">
         <div className="wrap">
-          <h2 id={`cafe-line`} className="h-section max-w-[18ch]">{site.boundariesHeading}</h2>
-          <ul className="mt-12 grid gap-10 md:grid-cols-3">
-            {site.boundaries.map((b) => (
-              <li key={b.title} className="border-t-2 border-signal pt-5">
-                <h3 className="font-display text-xl font-bold leading-snug">{b.title}</h3>
-                <p className="mt-3 max-w-[38ch] text-muted">{b.body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* How a request works: a real sequence, so it is numbered. The same four steps as everywhere else. */}
-      <section aria-labelledby={`cafe-how`} className="section-gap">
-        <div className="wrap">
-          <h2 id={`cafe-how`} className="h-section max-w-[18ch]">{site.stepsHeading}</h2>
-          <ol className="relative mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
-            <span aria-hidden className="scroll-draw absolute left-5 right-5 top-5 hidden h-0.5 bg-signal md:block" />
-            {m.home.steps.map((s, i) => (
-              <li key={s.title} className="relative md:pr-4">
-                <span aria-hidden className="relative z-10 grid size-10 place-items-center rounded-full border-2 border-signal bg-canvas font-mono text-base font-semibold text-signal">{i + 1}</span>
-                <h3 className="mt-5 font-display text-xl font-bold leading-snug">{s.title}</h3>
-                <p className="mt-2 max-w-[30ch] text-muted">{s.body}</p>
+          <h2 id="home-how" className="h-section">{t.stepsHeading}</h2>
+          <ol className="mt-8 grid gap-6 sm:grid-cols-3">
+            {t.steps.map((s, i) => (
+              <li key={s.title}>
+                <h3 className="font-display text-xl font-bold">{i + 1}. {s.title}</h3>
+                <p className="mt-2 text-muted">{s.body}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* What to expect, on the deep green. */}
-      <section aria-labelledby={`cafe-trust`} className="band-forest section-gap">
-        <div className="wrap">
-          <h2 id={`cafe-trust`} className="h-section">{site.trustHeading}</h2>
-          <ul className="mt-12 grid gap-10 md:grid-cols-3">
-            {site.trust.map((x) => (
-              <li key={x.title} className="border-t-2 border-bright pt-5">
-                <h3 className="font-display text-xl font-bold leading-snug">{x.title}</h3>
-                <p className="mt-3 max-w-[38ch] text-on-forest-muted">{x.body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* Questions. Native disclosure, as on the home page. */}
-      <section aria-labelledby={`cafe-faq`} className="section-gap">
-        <div className="wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <h2 id={`cafe-faq`} className="h-section max-w-[14ch] lg:sticky lg:top-8 lg:self-start">{site.faqHeading}</h2>
-          <div className="faq">
-            {site.faq.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p className="faq-body">{f.a}</p>
+      <section aria-labelledby="home-faq" className="section-gap">
+        <div className="wrap max-w-3xl">
+          <h2 id="home-faq" className="h-section">{t.faqHeading}</h2>
+          <div className="mt-6 border-b border-line">
+            {t.faq.map((f) => (
+              <details key={f.q} className="border-t border-line py-4">
+                <summary className="cursor-pointer font-semibold">{f.q}</summary>
+                <p className="mt-2 text-muted">{f.a}</p>
               </details>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section aria-labelledby={`cafe-start`} className="pb-20 sm:pb-28">
-        <div className="wrap">
-          <div className="relative overflow-hidden rounded-card bg-bright px-7 py-12 text-on-bright sm:px-14 sm:py-16">
-            <BrandArc className="pointer-events-none absolute -right-24 -bottom-40 size-[26rem] text-white/30" />
-            <div className="relative max-w-xl">
-              <h2 id={`cafe-start`} className="h-section">{site.cta.title}</h2>
-              <p className="mt-4 text-lg">{site.cta.body}</p>
-              <Link href={site.cta.href} className="btn press mt-8 bg-forest text-on-forest hover:bg-forest-2">{site.cta.label}<PendingMark /></Link>
-            </div>
-          </div>
+          <p className="mt-8 text-sm text-muted">{t.disclaimer}</p>
         </div>
       </section>
     </>

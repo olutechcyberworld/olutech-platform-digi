@@ -83,7 +83,7 @@ describe("reminder wording", () => {
     const m = composeReminderEmail(kind, input);
     expect(m.subject).toContain("DH-7K4M2");
     for (const body of [m.text, m.html]) expect(body).toContain("https://digitalhub.example.com/account/requests/DH-7K4M2");
-    expect(m.text).toContain("Olutech Cyberworld DigitalHub");
+    expect(m.text).toContain("Olutech e-Services Desk");
   });
   it("gives the deletion date in Nigerian time on both warnings, and not on the notice", () => {
     expect(composeReminderEmail("deletion_warning_1", input).text).toContain("14 December 2026");

@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/brand";
+
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const DATE = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long", year: "numeric" });
 
@@ -44,11 +46,11 @@ export function composeReminderEmail(kind: ReminderKind, input: { reference: str
   };
 
   const { subject, lines } = copy[kind];
-  const text = [...lines.flatMap((l) => [l, ""]), `Your request page: ${page}`, "", "Olutech Cyberworld DigitalHub"].join("\n");
+  const text = [...lines.flatMap((l) => [l, ""]), `Your request page: ${page}`, "", `${BRAND.name}`].join("\n");
   const html = [
     ...lines.map((l) => `<p>${escapeHtml(l)}</p>`),
     `<p><a href="${escapeHtml(page)}">Your request page</a></p>`,
-    "<p>Olutech Cyberworld DigitalHub</p>",
+    `<p>${BRAND.name}</p>`,
   ].join("\n");
   return { subject, text, html };
 }

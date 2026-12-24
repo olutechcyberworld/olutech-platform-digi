@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { ROLE_NAMES, sortRoles, type TeamRole } from "./team";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -47,8 +48,8 @@ export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { sub
   }
 
   const intro = kind === "registered"
-    ? "An admin has added you to the staff of Olutech Cyberworld DigitalHub."
-    : "An admin has changed what you may do on the staff side of Olutech Cyberworld DigitalHub.";
+    ? `An admin has added you to the staff of ${BRAND.name}.`
+    : `An admin has changed what you may do on the staff side of ${BRAND.name}.`;
 
   const lines: string[] = [
     `Hello ${first},`,
@@ -74,7 +75,7 @@ export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { sub
     "",
     "Your admin can change or remove your access at any time. If anything in this email does not match what you see, tell your admin.",
     "",
-    "Olutech Cyberworld DigitalHub",
+    `${BRAND.name}`,
   ];
 
   const text = lines.join("\n");
@@ -83,7 +84,7 @@ export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { sub
     .filter(Boolean)
     .join("\n");
   return {
-    subject: kind === "registered" ? "You have been added to the Olutech Cyberworld DigitalHub staff" : "Your access to Olutech Cyberworld DigitalHub staff has changed",
+    subject: kind === "registered" ? `You have been added to the ${BRAND.name} staff` : `Your access to ${BRAND.name} staff has changed`,
     text,
     html,
   };
@@ -92,11 +93,11 @@ export function composeStaffEmail(kind: WelcomeKind, input: WelcomeInput): { sub
 /** The test email an admin sends to themselves to check the email provider is set up. */
 export function composeTestEmail(input: { siteUrl: string }): { subject: string; text: string; html: string } {
   const text = [
-    "This is a test email from Olutech Cyberworld DigitalHub.",
+    `This is a test email from ${BRAND.name}.`,
     "",
     "If you can read it, the email service is set up correctly for your sending address, and customers and staff can be emailed from the platform.",
     "",
     `Sent from ${input.siteUrl.replace(/\/$/, "")}. Nothing needs to be done.`,
   ].join("\n");
-  return { subject: "Test email from Olutech Cyberworld DigitalHub", text, html: text.split("\n").map((l) => (l ? `<p>${escapeHtml(l)}</p>` : "")).filter(Boolean).join("\n") };
+  return { subject: `Test email from ${BRAND.name}`, text, html: text.split("\n").map((l) => (l ? `<p>${escapeHtml(l)}</p>` : "")).filter(Boolean).join("\n") };
 }

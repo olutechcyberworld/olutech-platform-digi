@@ -110,7 +110,7 @@ describe("other providers and helpers", () => {
 });
 
 describe("email settings", () => {
-  const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Olutech Cyberworld DigitalHub <hello@olutechworld.com>", RESEND_API_KEY: "re_0123456789abcdef" };
+  const resend = { EMAIL_PROVIDER: "resend", EMAIL_FROM: "Olutech e-Services Desk <hello@olutechworld.com>", RESEND_API_KEY: "re_0123456789abcdef" };
   it("accepts a complete Resend configuration", () => {
     expect(parseEmailConfig(resend, "production").EMAIL_PROVIDER).toBe("resend");
   });
@@ -128,7 +128,7 @@ describe("email settings", () => {
     expect(() => parseEmailConfig({ ...resend, EMAIL_FROM: "not an address" })).toThrow(/EMAIL_FROM/);
   });
   it("treats a blank setting as not set, because an empty line in .env.local gives an empty string", () => {
-    const log = { EMAIL_PROVIDER: "log", EMAIL_FROM: "Olutech Cyberworld DigitalHub <hello@olutechworld.com>" };
+    const log = { EMAIL_PROVIDER: "log", EMAIL_FROM: "Olutech e-Services Desk <hello@olutechworld.com>" };
     expect(parseEmailConfig({ ...log, RESEND_API_KEY: "" }, "development").EMAIL_PROVIDER).toBe("log");
     expect(parseEmailConfig({ ...log, RESEND_API_KEY: "   " }, "development").RESEND_API_KEY).toBeUndefined();
     // for Resend a blank key is still a missing key, named once

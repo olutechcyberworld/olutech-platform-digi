@@ -2,7 +2,7 @@ import Image from "next/image";
 
 // The files are in public/brand. They are served as they are (unoptimized): the Cloudflare adapter has no image service
 // bound, and a 256 px logo does not need one.
-const SYMBOL = { src: "/brand/olutech-symbol.png", width: 218, height: 256 } as const;
+const SYMBOL = { src: "/brand/olutech-mark.svg", width: 219, height: 257 } as const;
 const LOGO = { src: "/brand/olutech-logo.png", width: 372, height: 296 } as const;
 
 /** The symbol alone, for a header or a small mark. Decorative: put the brand's name in text beside it. */

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 219 257" fill="#01a130">
+  <mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="219" height="257">
+    <path fill="#fff" d="M0 0H219V257H0Z"/>
+    <circle cx="25" cy="106" r="30.5" fill="#000"/>
+    <circle cx="106" cy="237" r="25.5" fill="#000"/>
+  </mask>
+  <mask id="end" maskUnits="userSpaceOnUse" x="0" y="0" width="219" height="257">
+    <path fill="#fff" d="M0 0H219V257H130V140H0Z"/>
+  </mask>
+  <g mask="url(#gaps)">
+    <path mask="url(#end)" fill="none" stroke="#01a130" stroke-width="34.5" d="M17 109A92 92 0 1 1 119 200.5"/>
+    <path d="M25 90H153.5a18.5 18.5 0 0 1 0 37H124V237H88V127H25Z"/>
+  </g>
+  <circle cx="25" cy="106" r="23.5"/>
+  <circle cx="106" cy="237" r="19.5"/>
+</svg>
