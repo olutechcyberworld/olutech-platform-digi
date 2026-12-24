@@ -9,14 +9,14 @@ export function CafeSite({ services = [] }: { services?: CatalogueItem[] }) {
   const t = getMessages().cafeSite;
   return (
     <>
-      <section aria-labelledby="home-title" className="band-forest relative overflow-hidden pt-36 pb-16 sm:pt-44 sm:pb-20">
-        <BrandArc className="pointer-events-none absolute -right-48 -top-36 size-[46rem] text-forest-2 sm:-right-24" />
+      <section aria-labelledby="home-title" className="relative overflow-hidden border-b border-line bg-surface py-14 sm:py-20">
+        <BrandArc className="pointer-events-none absolute -right-48 -top-36 size-[46rem] text-wash sm:-right-24" />
         <div className="wrap relative">
           <h1 id="home-title" className="h-hero max-w-[14ch]">{t.title}</h1>
-          <p className="mt-5 max-w-[44ch] text-lg text-on-forest-muted sm:text-xl">{t.intro}</p>
+          <p className="mt-5 max-w-[44ch] text-lg text-muted sm:text-xl">{t.intro}</p>
           <form action="/services" role="search" className="mt-8 flex max-w-xl gap-2">
-            <input name="q" type="search" aria-label={t.searchLabel} placeholder={t.searchHint} className="field min-w-0 flex-1 text-ink" />
-            <button type="submit" className="btn btn-bright press">{t.search}</button>
+            <input name="q" type="search" aria-label={t.searchLabel} placeholder={t.searchHint} className="field min-w-0 flex-1" />
+            <button type="submit" className="btn btn-primary press">{t.search}</button>
           </form>
         </div>
       </section>

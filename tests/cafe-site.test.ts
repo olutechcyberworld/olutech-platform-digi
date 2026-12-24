@@ -34,6 +34,9 @@ const site = en.cafeSite;
 beforeEach(() => { vi.unstubAllEnvs(); state.customer = null; state.live = []; state.draft = []; vi.mocked(listCatalogue).mockClear(); });
 
 describe("the home page content", () => {
+  it("has a top section that follows light and dark", () => {
+    expect(html(createElement(CafeSite)).split("</section>")[0]).not.toMatch(/band-forest|on-forest/);
+  });
   it("has one headline and shows live services with their prices", () => {
     const out = html(createElement(CafeSite, { services: [{ slug: "nerd", name: "NERD enrolment", category: "Registrations", priceMinor: 1000000 }] }));
     expect(out.match(/<h1[ >]/g)).toHaveLength(1);

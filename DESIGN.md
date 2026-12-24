@@ -37,7 +37,7 @@ Light is the default; the dark scheme follows the device. Colours are custom pro
 | `edge` | `#76897b` | `#5f7a68` | Borders of controls. 3.4:1 or more. |
 | `signal` | `#0a7a2c` | `#3dd070` | The primary button, links in the accent role, checkmarks. |
 | `leaf` | `#01a130` | same | The logo green: notice stripes, brand marks. Never text. |
-| `forest`, `forest-2` | `#0b2e1b`, `#12402a` | same | The deep green: hero, "what to expect", footer, staff sidebar. Always the same, in both schemes. |
+| `forest`, `forest-2` | `#0b2e1b`, `#12402a` | same | The deep green: footer, staff sidebar. Always the same, in both schemes. |
 | `on-forest`, `on-forest-muted` | `#eaf5ec`, `#a9c9b3` | same | Text on `forest`. |
 | `bright`, `on-bright` | `#3dd070`, `#04200e` | same | The primary button on `forest`, and the closing band. |
 | `sun` | `#f2b01e` | same | The one accent: "you are here" on a progress line, the stamp's partner, a warning. A filled shape beside a word. Never text, never a lone border. |
@@ -64,11 +64,11 @@ Meaning is never carried by colour alone. A status is a word plus a mark whose s
 
 Every screen uses one of these. Do not make a fifth.
 
-**A. Public** (`<PageShell>`; `bleed` for the home page). A header (it lies over the deep green hero on the home page), a `.wrap` of content, a deep green footer.
+**A. Public** (`<PageShell>`; `bleed` for the home page). A header (the home hero follows light and dark), a `.wrap` of content, a deep green footer.
 
 ```
 +--------------------------------------------------------------+
-| logo                     What we do          [ Sign in ]      |  (on forest, over the hero)
+| logo                     What we do          [ Sign in ]      |  (follows light and dark)
 |  Headline                         +---- panel card -----+     |
 |  body  [primary] [ghost]          |  People bring us    |     |
 |  . price  . transfer  . files     |  . CV  . notes ...  |     |
