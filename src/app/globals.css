@@ -584,3 +584,22 @@
   .skeleton { animation: none !important; }
   .spinner, .btn[aria-busy="true"]::before { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
 }
+
+/* Home page motion. Scroll effects are progressive: without support the content simply shows. */
+.marquee { display: flex; width: max-content; animation: marquee 24s linear infinite; }
+.marquee:hover, .marquee:active { animation-play-state: paused; }
+.float { animation: float 6s ease-in-out infinite; }
+.caret { display: inline-block; width: 3px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: currentColor; animation: blink 1s steps(1) infinite; }
+.scroll-bar { position: fixed; inset: 0 0 auto; height: 4px; background: var(--leaf); transform-origin: left; transform: scaleX(0); z-index: 100; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes float { 50% { translate: 0 -9px; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes reveal { from { opacity: 0; translate: 0 46px; scale: 0.97; } }
+@keyframes progress { to { transform: scaleX(1); } }
+@keyframes drift { to { translate: 0 25vh; } }
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  .scroll-bar { animation: progress linear both; animation-timeline: scroll(); }
+  .arc { animation: drift linear both; animation-timeline: scroll(); animation-range: 0 100vh; }
+}
+@media (prefers-reduced-motion: reduce) { .marquee, .float, .caret, .reveal, .arc, .scroll-bar { animation: none; } }

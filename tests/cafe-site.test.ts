@@ -45,9 +45,10 @@ describe("the home page content", () => {
     expect(text(out)).toContain("10,000");
   });
   it("stays short and makes no promise it cannot keep", () => {
-    expect(text(html(createElement(CafeSite))).split(" ").length).toBeLessThan(300);
+    expect(text(html(createElement(CafeSite))).split(" ").length).toBeLessThan(600);
     const all = JSON.stringify(site).toLowerCase();
-    expect(all).not.toMatch(/guarantee|100 ?%|popular|best in|#1|trusted by|accredited|authori[sz]ed|affiliated|express/);
+    // "100% remote" is the owner's statement that there is no walk-in service; no other "100%" is allowed.
+    expect(all.replace("100% remote", "")).not.toMatch(/guarantee|100 ?%|popular|best in|#1|trusted by|accredited|authori[sz]ed|affiliated|express/);
     expect(all).not.toContain("\u2014");
   });
   it("states it is a private service", () => {

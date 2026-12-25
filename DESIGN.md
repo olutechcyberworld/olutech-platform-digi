@@ -198,3 +198,7 @@ The cafe's home page markets the cafe only, and says nothing about which of its 
 - **No uppercase labels, no numbers that are not a sequence, no icon that only decorates.** The list bullets are the two-pixel dot.
 - **No proof that does not exist.** No testimonials, counts, ratings, guarantees, countdowns or "limited" wording. A test fails the build if one appears, or if copy suggests an official standing (authorised, accredited, affiliated).
 - **One address.** The site has a single address, `NEXT_PUBLIC_SITE_URL`. The header has one link, to what the cafe does (`/#what`). The old `/cafe` address redirects to `/`.
+
+## 15. Home page (patch 0038, the owner's design)
+
+The owner's design of 24 December 2026 replaces the home page described in sections 6 and 14. It allows, on this page only: full-height sections, scroll reveal, a moving strip, uppercase in that strip, and a typed line. Services, prices and the example ticket come from the database. The header and footer it introduced apply to all public pages and use `public/brand/olutech-symbol.png`.

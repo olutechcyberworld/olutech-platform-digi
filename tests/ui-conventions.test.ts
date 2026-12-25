@@ -42,7 +42,7 @@ describe("the interface conventions in DESIGN.md", () => {
   });
 
   it("answer the questions on the home page from what the screens already say: no promise to write for the customer", () => {
-    const text = JSON.stringify({ home: en.home, site: en.cafeSite }).toLowerCase();
+    const text = JSON.stringify({ home: en.home, site: en.cafeSite }).toLowerCase().replace("100% remote", ""); // the owner's "no walk-in" statement
     expect(text).not.toMatch(/guarantee|100 ?%|ghostwrit|we write your|now open/);
     expect(en.cafeSite.faq.length).toBeGreaterThanOrEqual(5);
   });
