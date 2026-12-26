@@ -4,6 +4,9 @@ import { getMessages } from "@/lib/i18n";
 import type { CatalogueItem } from "@/lib/services/catalogue";
 import Link from "next/link";
 
+// The hero and the services list share one frame, wider than the text sections below them.
+const outer = "mx-auto w-full max-w-[92rem] px-5 sm:px-8";
+const frame = "rounded-card border border-line bg-surface p-6 sm:p-8 lg:p-12";
 const full = "flex min-h-svh scroll-mt-28 flex-col justify-center py-20";
 const h2 = "reveal font-display text-[clamp(2.375rem,1.6rem+2.6vw,3.5rem)] font-extrabold leading-[1.07] tracking-tight";
 
@@ -13,12 +16,14 @@ export function CafeSite({ services = [] }: { services?: CatalogueItem[] }) {
   return (
     <Finder items={services}>
       <div aria-hidden className="scroll-bar" />
-      <section aria-labelledby="home-title" className="relative flex min-h-[calc(100svh-122px)] flex-col justify-center overflow-hidden border-b border-line bg-surface py-16">
-        <BrandArc className="arc pointer-events-none absolute -right-24 -top-24 size-[38rem] text-wash" />
-        <div className="wrap relative grid w-full items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="flex flex-col gap-6">
-            <p className="font-display text-[clamp(1.625rem,1.2rem+1.7vw,2.375rem)] font-extrabold leading-tight text-balance text-signal">{t.welcome}</p>
-            <h1 id="home-title" className="font-display text-[clamp(2.875rem,1.4rem+5vw,5rem)] font-extrabold leading-[1.07] tracking-tight">
+      <section aria-labelledby="home-title" className="py-6">
+        <div className={outer}>
+        <div className={`relative overflow-hidden ${frame}`}>
+        <BrandArc className="arc pointer-events-none absolute -right-24 -top-24 size-[32rem] text-wash" />
+        <div className="relative grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="flex flex-col gap-5">
+            <p className="max-w-[18ch] font-display text-[clamp(1.375rem,1.1rem+1.4vw,2rem)] font-extrabold leading-tight text-balance text-signal">{t.welcome}</p>
+            <h1 id="home-title" className="font-display text-[clamp(2.625rem,1.3rem+4.5vw,4.5rem)] font-extrabold leading-tight tracking-tight">
               {t.title}<br /><span className="text-signal">{t.titleAccent}</span>
             </h1>
             <p className="max-w-[34ch] text-[clamp(1.375rem,1.15rem+0.8vw,1.75rem)] font-bold leading-snug text-pretty">
@@ -32,6 +37,8 @@ export function CafeSite({ services = [] }: { services?: CatalogueItem[] }) {
           </div>
           <Ticket />
         </div>
+        </div>
+        </div>
       </section>
 
       <div className="overflow-hidden bg-bright py-2.5 font-mono font-bold uppercase tracking-wider text-on-bright">
@@ -40,13 +47,18 @@ export function CafeSite({ services = [] }: { services?: CatalogueItem[] }) {
         </div>
       </div>
 
-      <section id="home-services" aria-labelledby="home-list" className={full}>
-        <div className="wrap flex w-full flex-col gap-8">
-          <div>
-            <h2 id="home-list" className={h2}>{t.listHeading}</h2>
-            <p className="mt-2 text-lg text-muted">{t.listIntro} <Link href="/services" className="link font-bold">{t.all}</Link></p>
+      <section id="home-services" aria-labelledby="home-list" className="scroll-mt-24 py-6">
+        <div className={outer}>
+          <div className={`flex flex-col gap-6 ${frame}`}>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="home-list" className="font-display text-[clamp(1.875rem,1.4rem+1.6vw,2.75rem)] font-extrabold leading-tight tracking-tight">{t.listHeading}</h2>
+                <p className="mt-1 text-lg text-muted">{t.listIntro}</p>
+              </div>
+              <Link href="/services" className="btn btn-secondary">{t.all}</Link>
+            </div>
+            <ServiceGrid />
           </div>
-          <ServiceGrid />
         </div>
       </section>
 

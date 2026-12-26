@@ -4,14 +4,15 @@ import { updateRequestAction } from "@/app/account/requests/[reference]/edit/act
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { submitRequestAction } from "@/app/services/[slug]/request/actions";
-import { Icon } from "@/components/icons";
+import { AgeGate } from "@/components/age-gate";
 import { Receipt } from "@/components/receipt";
 import { FormSkeleton } from "@/components/skeletons";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/forms/draft";
+import { newToken } from "@/lib/forms/token";
+import Link from "next/link";
 import { answerErrorMessage, rejectionMessage } from "@/lib/forms/messages";
 import { applyDefaults, buildFormView, type ViewField } from "@/lib/forms/view";
 import { getMessages, type Locale } from "@/lib/i18n";
-import { fill } from "@/lib/i18n/fill";
 import { formatMinor } from "@/lib/money";
 import { processAnswers, type AnswerError } from "@/lib/services/answers";
 import type { FormSchema } from "@/lib/services/form-schema";
@@ -66,9 +67,9 @@ function RequestFormInner(props: Props) {
 
   // The draft lives only in this browser tab. It is read once, when the form first appears in the browser.
   const [boot] = useState(() => {
-    const draft = props.edit ? { values: props.edit.values, touched: Object.keys(props.edit.values), submissionToken: crypto.randomUUID() } : loadDraft(window.sessionStorage, slug);
+    const draft = props.edit ? { values: props.edit.values, touched: Object.keys(props.edit.values), submissionToken: newToken() } : loadDraft(window.sessionStorage, slug);
     const start = new Set(draft?.touched ?? []);
-    return { touched: start, values: applyDefaults(form, draft?.values ?? {}, start), token: draft?.submissionToken ?? crypto.randomUUID() };
+    return { touched: start, values: applyDefaults(form, draft?.values ?? {}, start), token: draft?.submissionToken ?? newToken() };
   });
   const [values, setValues] = useState<Record<string, unknown>>(boot.values);
   const [touched, setTouched] = useState<ReadonlySet<string>>(boot.touched);
@@ -91,6 +92,18 @@ function RequestFormInner(props: Props) {
   const label = (key: string) => resolveText(translations, language, "labels", key)?.text ?? key;
 
   const [confirming, setConfirming] = useState(false);
+  const [step, setStep] = useState(0);
+  const steps = sections.length; // the last step index is "submit" (its own tab on phones, the side panel on wide screens)
+  const it = getMessages(language).intake;
+  const stepOf = (field: string) => { const i = sections.findIndex((s) => s.fields.some((f) => f.key === field)); return i < 0 ? steps : i; };
+  const go = (i: number) => { setStep(i); window.scrollTo({ top: 0 }); };
+  /** Moves on only when this step's questions are in order. */
+  function next() {
+    const found = processAnswers(form, values).errors.filter((e) => stepOf(e.field) === step);
+    if (found.length === 0) return go(step + 1);
+    setErrors(found);
+    setFocusKey((k) => ({ key: found[0].field, n: (k?.n ?? 0) + 1 }));
+  }
 
   function change(key: string, value: unknown) {
     setConfirming(false);
@@ -112,7 +125,8 @@ function RequestFormInner(props: Props) {
     if (found.length > 0) {
       setErrors(found);
       setMessage(m.form.checkAnswers);
-      setFocusKey({ key: found[0].field, n: Date.now() });
+      setStep(stepOf(found[0].field));
+      setFocusKey((k) => ({ key: found[0].field, n: (k?.n ?? 0) + 1 }));
       return;
     }
     if (!props.signedIn) {
@@ -144,7 +158,8 @@ function RequestFormInner(props: Props) {
         } else if (result.status === "invalid") {
           setErrors(result.errors);
           setMessage(m.form.checkAnswers);
-          setFocusKey({ key: result.errors[0]?.field ?? "", n: Date.now() });
+          setStep(stepOf(result.errors[0]?.field ?? ""));
+          setFocusKey((k) => ({ key: result.errors[0]?.field ?? "", n: (k?.n ?? 0) + 1 }));
         } else {
           setMessage(rejectionMessage(result.code, language));
         }
@@ -156,52 +171,83 @@ function RequestFormInner(props: Props) {
 
   const ackError = (field: string) => errors.some((e) => e.field === field);
 
-  // A section is done when every question in it that must be answered has an answer.
   const answered = (v: unknown) => v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
-  // Only sections with a question that must be answered count toward progress; the rest are optional and are marked so.
-  const mustAnswer = sections.map((sec) => sec.fields.filter((f) => f.required && !f.uploadLater));
-  const needed = mustAnswer.map((q) => q.length > 0);
-  const sectionDone = mustAnswer.map((q) => q.length > 0 && q.every((f) => answered(f.value)));
-  const totalNeeded = needed.filter(Boolean).length;
-  const doneCount = sectionDone.filter(Boolean).length;
   const receiptLines = quote?.lines.map((l) => ({ key: l.key, text: `${label(l.descriptionKey)}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`, amount: formatMinor(l.amountMinor, quote.currency) })) ?? [];
   const total = quote ? formatMinor(quote.totalMinor, quote.currency) : null;
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-12">
-      <div className="grid min-w-0 gap-6">
+    <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-x-8">
+      {!props.edit && <AgeGate slug={slug} language={language} notice={props.noticeSummary} />}
+
+      <div className="grid min-w-0 content-start gap-3">
+      <ol className="grid min-w-0 auto-cols-fr grid-flow-col gap-1 rounded-control border border-line bg-surface p-1">
+        {[...sections, null].map((sec, i) => {
+          const last = i === steps - 1;
+          const active = i === step;
+          const wideActive = last && step === steps;
+          return (
+            <li key={sec?.key ?? "submit"} className={`min-w-0 ${sec ? "" : "lg:hidden"}`}>
+              <button type="button" title={sec?.title ?? it.submit} aria-current={active ? "step" : undefined} onClick={() => go(i)} className={`min-h-11 w-full truncate rounded-control px-2 text-sm font-semibold ${active ? "bg-signal text-on-signal" : wideActive ? "text-muted lg:bg-signal lg:text-on-signal" : "text-muted hover:bg-wash"}`}>
+                {i + 1}. <span className="lg:hidden">{sec ? (it.short[sec.key] ?? sec.title) : it.submit}</span>
+                <span className="hidden lg:inline">{sec?.title}{last && ` ${it.andSubmit}`}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
         {message && <p role="alert" className="notice">{message}</p>}
+        {sections.map((section, si) => {
+          const files = section.fields.every((f) => f.uploadLater);
+          const show = si === step ? "block" : si === steps - 1 && step === steps ? "hidden lg:block" : "hidden";
+          return (
+            <fieldset key={section.key} id={`section-${section.key}`} className={`stack-card min-w-0 p-5 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto ${show}`}>
+              <legend className="sr-only">{section.title}</legend>
+              <p aria-hidden className="section-title">{section.title}</p>
+              {files ? (
+                <>
+                  <p className="mt-3 text-muted">{it.filesNext}</p>
+                  <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {section.fields.map((f) => (
+                      <li key={f.key} className="rounded-control border border-line bg-paper px-4 py-3">
+                        <span className="font-semibold">{f.label}</span>
+                        {f.help && <span className="mt-1 block text-sm text-muted">{f.help}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <div className="mt-3 grid items-start gap-x-5 gap-y-3 sm:grid-cols-2">
+                  {section.fields.map((f) => <Question fee={props.prices.express?.offerMinor} key={f.key} field={f} language={language} onChange={change} />)}
+                </div>
+              )}
+              <div className="mt-4 flex justify-between gap-3">
+                {si > 0 ? <button type="button" onClick={() => go(si - 1)} className="btn btn-secondary">{it.back}</button> : <span />}
+                <button type="button" onClick={next} className={`btn btn-primary press ${si === steps - 1 ? "lg:hidden" : ""}`}>{it.next}</button>
+              </div>
+            </fieldset>
+          );
+        })}
+      </div>
 
-        {sections.map((section, si) => (
-          <fieldset key={section.key} id={`section-${section.key}`} className="stack-card scroll-mt-6 p-5 sm:p-7">
-            <legend className="sr-only">{section.title}</legend>
-            <div aria-hidden className="mb-1 flex items-center gap-3">
-              <span className={`grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold transition-colors duration-300 ${sectionDone[si] ? "border-signal bg-signal text-on-signal" : needed[si] ? "border-edge bg-surface text-muted" : "border-dashed border-edge bg-surface text-muted"}`}>
-                {sectionDone[si] ? <Icon name="check" size={15} strokeWidth={3} /> : si + 1}
-              </span>
-              <span className="section-title">{section.title}{!needed[si] && <span className="font-sans text-sm font-normal text-muted"> ({m.form.optional})</span>}</span>
-            </div>
-            {section.fields.map((f) => (
-              <Question fee={props.prices.express?.offerMinor} key={f.key} field={f} language={language} onChange={change} />
-            ))}
-          </fieldset>
-        ))}
-
-        <section id="review" aria-labelledby="review-h" className="stack-card scroll-mt-6 p-5 sm:p-7">
-          <h2 id="review-h" className="section-title">{m.form.reviewHeading}</h2>
-          <div className="mt-4 rounded-control bg-wash px-4 py-4 text-sm">
+      <aside aria-label={m.request.linesHeading} className={`content-start gap-2 lg:grid ${props.edit ? "" : "lg:-mt-[4.25rem]"} ${step === steps ? "grid" : "hidden"}`}>
+        {quote && <Receipt compact heading={m.request.linesHeading} totalLabel={m.form.totalLabel} total={total ?? undefined} lines={receiptLines} note={m.form.totalNote} />}
+        <section id="review" aria-labelledby="review-h" className="stack-card p-5">
+          <h2 id="review-h" className="lg:sr-only section-title">{m.form.reviewHeading}</h2>
+          <button type="button" popoverTarget="terms-pop" className="link mt-2 text-sm font-semibold">{m.scopeHeading}</button>
+          <div id="terms-pop" popover="auto" className="m-auto max-h-[85dvh] w-[min(34rem,calc(100%-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-6 text-sm text-ink shadow-lift backdrop:bg-forest/60">
             <h3 className="font-semibold">{m.scopeHeading}</h3>
             <p className="mt-2 whitespace-pre-line text-muted">{props.scopeStatement}</p>
             <h3 className="mt-4 font-semibold">{m.form.noticeHeading}</h3>
             <p className="mt-2 text-muted">{props.noticeSummary}</p>
+            <button type="button" popoverTarget="terms-pop" popoverTargetAction="hide" className="btn btn-secondary mt-5 w-full">{it.close}</button>
           </div>
 
-          <div className="mt-5">
+          <div className="mt-3">
             {([
               ["scopeStatement", "ack_scope_statement", m.form.ackScope],
               ["deletionTerms", "ack_deletion_terms", m.form.ackDeletion],
             ] as const).map(([stateKey, errorKey, text]) => (
-              <div key={stateKey} className="mb-3">
+              <div key={stateKey} className="mb-2">
                 <label className="flex items-start gap-3 text-sm">
                   <input
                     id={`q-${errorKey}`}
@@ -221,55 +267,31 @@ function RequestFormInner(props: Props) {
             ))}
           </div>
 
-          {confirming && (
-            <div role="status" className="mt-4 rounded-control border border-edge px-4 py-4 text-sm">
-              <h3 className="font-semibold">{m.form.checkDetails}</h3>
-              <dl className="mt-3 grid gap-2">
+          {confirming && !message && (
+            <dialog ref={(d) => { if (d && !d.open) d.showModal(); }} onCancel={() => setConfirming(false)} aria-labelledby="confirm-h" className="m-auto max-h-[90dvh] w-[min(40rem,calc(100%-2rem))] overflow-y-auto rounded-card border border-line bg-surface p-6 text-sm text-ink shadow-lift backdrop:bg-forest/70">
+              <h3 id="confirm-h" className="section-title">{m.form.checkDetails}</h3>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
                 {sections.flatMap((sec) => sec.fields).filter((f) => !f.uploadLater && answered(f.value)).map((f) => (
-                  <div key={f.key}>
+                  <div key={f.key} className="min-w-0">
                     <dt className="text-muted">{f.label}</dt>
                     <dd className="break-words font-medium">{shown(f)}</dd>
                   </div>
                 ))}
               </dl>
-              <button type="button" className="link mt-3" onClick={() => { setConfirming(false); window.scrollTo({ top: 0 }); }}>{m.form.editDetails}</button>
-            </div>
+              <div className="mt-5 flex flex-wrap justify-between gap-3">
+                <button type="button" className="btn btn-secondary" onClick={() => { setConfirming(false); go(0); }}>{m.form.editDetails}</button>
+                <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary press">{pending ? m.form.submitting : m.form.confirmSubmit}</button>
+              </div>
+            </dialog>
           )}
 
-          <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary press mt-4 w-full sm:w-auto">
-            {pending ? m.form.submitting : props.signedIn ? (confirming ? m.form.confirmSubmit : m.form.review) : m.form.signInToSubmit}
+          <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary press mt-2 w-full">
+            {pending ? m.form.submitting : props.signedIn ? m.form.review : m.form.signInToSubmit}
           </button>
-          {!props.signedIn && <p className="mt-3 text-sm text-muted">{m.form.signInNote}</p>}
+          {!props.signedIn && <p className="mt-2 text-xs text-muted">{m.form.signInNote}</p>}
         </section>
-      </div>
-
-      <aside aria-label={m.request.linesHeading} className="grid gap-6 lg:sticky lg:top-6">
-        <section aria-labelledby="progress-h" className="stack-card hidden p-5 lg:block">
-          <h2 id="progress-h" className="section-title">{m.form.progressHeading}</h2>
-          <p className="mt-1 text-sm text-muted">{fill(m.form.progressCount, { done: String(doneCount), total: String(totalNeeded) })}</p>
-          <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full origin-left rounded-full bg-signal transition-transform duration-500" style={{ transform: `scaleX(${totalNeeded ? doneCount / totalNeeded : 0})` }} /></div>
-          <ol className="mt-4 grid gap-1 text-sm">
-            {sections.map((sec, i) => (
-              <li key={sec.key}>
-                <a href={`#section-${sec.key}`} className="flex items-center gap-3 rounded-control px-2 py-1.5 hover:bg-wash">
-                  <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full border-2 text-xs ${sectionDone[i] ? "border-signal bg-signal text-on-signal" : needed[i] ? "border-edge text-muted" : "border-dashed border-edge text-muted"}`}>{sectionDone[i] ? <Icon name="check" size={11} strokeWidth={3.5} /> : null}</span>
-                  <span className={sectionDone[i] ? "text-muted" : "font-medium"}>{sec.title}{sectionDone[i] && <span className="sr-only"> ({m.form.sectionDone})</span>}{!needed[i] && <span className="font-normal text-muted"> ({m.form.optional})</span>}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
-        {quote && (
-          <Receipt heading={m.request.linesHeading} totalLabel={m.form.totalLabel} total={total ?? undefined} lines={receiptLines} note={m.form.totalNote} />
-        )}
+        <p className="hidden justify-center gap-5 text-xs text-muted lg:flex"><Link href="/terms" className="link">Terms</Link><Link href="/privacy" className="link">Privacy</Link></p>
       </aside>
-
-      {quote && total && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-line bg-surface/95 px-5 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-          <p className="leading-tight"><span className="block text-xs text-muted">{m.form.totalLabel}</span><span key={total} className="rise block font-mono text-xl font-semibold tabular-nums">{total}</span></p>
-          <a href="#review" className="btn btn-primary btn-sm press">{m.form.reviewLink}</a>
-        </div>
-      )}
     </form>
   );
 }
@@ -329,7 +351,7 @@ function Question({ field: raw, fee, language, onChange }: { fee?: number; field
   }
 
   return (
-    <div className="mt-5">
+    <div className={`min-w-0 ${f.type === "long_text" || f.type === "multi_select" ? "sm:col-span-2" : ""}`}>
       {f.type !== "checkbox" && (
         <label htmlFor={id} className="block text-sm font-medium">
           {f.label}

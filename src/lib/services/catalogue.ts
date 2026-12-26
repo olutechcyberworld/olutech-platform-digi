@@ -103,7 +103,9 @@ export async function listPreviewServices(): Promise<ServiceName[]> {
   return namesFor(admin, rows);
 }
 
-export type CatalogueItem = { slug: string; name: string; category: string; priceMinor: number | null; from?: boolean };
+export type CatalogueItem = {
+  /** What we do and what the customer does, from the service version. */
+  summary?: string; slug: string; name: string; category: string; priceMinor: number | null; from?: boolean };
 
 /** Live services with category and starting price, in a fixed number of queries (Workers limits subrequests). */
 export async function listCatalogue(): Promise<CatalogueItem[]> {
@@ -111,10 +113,11 @@ export async function listCatalogue(): Promise<CatalogueItem[]> {
   const { data } = await admin.from("available_services").select("id, slug, current_version_id, category_labels");
   const rows = (data ?? []).filter((s) => s.current_version_id);
   if (rows.length === 0) return [];
-  const [names, versions, prices] = await Promise.all([
+  const [names, versions, prices, scopes] = await Promise.all([
     namesFor(admin, rows.map((r) => ({ slug: r.slug as string, versionId: r.current_version_id as string }))),
     admin.from("service_versions").select("id, pricing_rules").in("id", rows.map((r) => r.current_version_id as string)),
     admin.from("current_prices_all").select("service_id, price_key, list_price_minor, offer_price_minor").in("service_id", rows.map((r) => r.id as string)),
+    admin.from("service_translations").select("service_version_id, scope_statement").eq("language", "en").in("service_version_id", rows.map((r) => r.current_version_id as string)),
   ]);
   const items = rows.map((r) => {
     const table: PriceTable = {};
@@ -136,6 +139,7 @@ export async function listCatalogue(): Promise<CatalogueItem[]> {
       category: (r.category_labels as Record<string, string> | null)?.en ?? "",
       priceMinor,
       from,
+      summary: (scopes.data ?? []).find((v) => v.service_version_id === r.current_version_id)?.scope_statement ?? undefined,
     };
   });
   return items.sort((a, b) => Number(b.slug.startsWith("nerd")) - Number(a.slug.startsWith("nerd")) || a.name.localeCompare(b.name));

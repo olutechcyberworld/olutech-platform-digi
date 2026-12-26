@@ -29,8 +29,9 @@ async function RequestContent({ params }: { params: Params }) {
   return (
     <>
       {!service.live && <p role="note" className="mb-6 notice">{m.previewBanner}</p>}
-      <h1 className="page-title">{name}</h1>
-      <div className="mt-6">
+      <p className="text-sm font-semibold text-signal">{getMessages().intake.eyebrow}</p>
+      <h1 className="page-title lg:pr-[25rem] lg:text-2xl">{name}</h1>
+      <div className="mt-4 lg:mt-3">
         <RequestForm
           slug={slug}
           versionId={service.version.id}
@@ -50,7 +51,7 @@ async function RequestContent({ params }: { params: Params }) {
 
 export default function RequestPage({ params }: { params: Params }) {
   return (
-    <PageShell>
+    <PageShell fit>
       <Suspense fallback={<FormSkeleton />}>
         <RequestContent params={params} />
       </Suspense>

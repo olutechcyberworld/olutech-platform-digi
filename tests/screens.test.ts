@@ -21,7 +21,7 @@ import { submitRequestAction } from "@/app/services/[slug]/request/actions";
 describe("screen text", () => {
   const every: Record<AnswerErrorCode, true> = {
     required: true, wrong_type: true, too_short: true, too_long: true, invalid_characters: true, invalid_email: true, invalid_phone: true,
-    invalid_date: true, out_of_range: true, not_integer: true, invalid_option: true, too_many_selected: true,
+    invalid_date: true, out_of_range: true, not_integer: true, invalid_option: true, too_many_selected: true, under_age: true,
   };
   it("has its own plain message for every answer error code", () => {
     const generic = getMessages().services.form.checkAnswers;

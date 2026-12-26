@@ -202,3 +202,5 @@ The cafe's home page markets the cafe only, and says nothing about which of its 
 ## 15. Home page (patch 0038, the owner's design)
 
 The owner's design of 24 December 2026 replaces the home page described in sections 6 and 14. It allows, on this page only: full-height sections, scroll reveal, a moving strip, uppercase in that strip, and a typed line. Services, prices and the example ticket come from the database. The header and footer it introduced apply to all public pages and use `public/brand/olutech-symbol.png`.
+
+Patch 0042: the home hero is a framed card (`border-line`, `bg-surface`, 16 px radius) holding the copy and the ticket. This replaces the full-height hero. The frame is up to 92 rem and the services list uses the same frame. A single service fills the row; two or more sit side by side. The welcome line sits on two lines and there are no common-request chips.

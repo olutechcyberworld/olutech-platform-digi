@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { Icon } from "@/components/icons";
 import { getMessages } from "@/lib/i18n";
 import { formatMinor } from "@/lib/money";
 import type { CatalogueItem } from "@/lib/services/catalogue";
@@ -21,22 +22,13 @@ export function Finder({ items, children }: { items: CatalogueItem[]; children: 
 }
 
 export function SearchBox() {
-  const { q, setQ, items } = useContext(Ctx);
+  const { q, setQ } = useContext(Ctx);
   return (
-    <div className="grid max-w-xl gap-3">
-      <form action="/services" role="search" onSubmit={(e) => { e.preventDefault(); jump(); }} className="flex gap-2">
-        <input name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t.searchLabel} placeholder={t.searchHint} className="field min-w-0 flex-1" />
-        <button type="submit" className="btn btn-primary press">{t.search}</button>
-      </form>
-      {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">{t.common}</span>
-          {items.slice(0, 3).map((s) => (
-            <button key={s.slug} type="button" onClick={() => { setQ(s.name); jump(); }} className="min-h-10 rounded-full border border-line bg-wash px-3 font-bold hover:bg-mint">{s.name}</button>
-          ))}
-        </div>
-      )}
-    </div>
+    <form action="/services" role="search" onSubmit={(e) => { e.preventDefault(); jump(); }} className="flex max-w-xl items-center gap-2 rounded-2xl border-2 border-edge bg-paper py-1.5 pl-4 pr-1.5 focus-within:border-signal focus-within:ring-4 focus-within:ring-mint">
+      <Icon name="search" className="flex-none text-muted" />
+      <input name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t.searchLabel} placeholder={t.searchHint} className="min-h-11 min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-muted" />
+      <button type="submit" className="btn btn-primary press">{t.search}</button>
+    </form>
   );
 }
 
@@ -54,19 +46,25 @@ export function ServiceGrid() {
           ))}
         </div>
       )}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((s) => (
-          <li key={s.slug} className="reveal">
-            <Link href={`/services/${s.slug}`} className="flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-6 hover:bg-wash">
-              <span className="text-muted">{s.category}</span>
-              <h3 className="font-display text-2xl font-extrabold leading-snug">{s.name}</h3>
-              <span className="mt-auto flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
-                <span className="text-2xl font-bold tabular-nums">{price(s)}</span>
-                <span className="font-bold text-signal">{t.view} <span aria-hidden>→</span></span>
-              </span>
-            </Link>
-          </li>
-        ))}
+      <ul className={`grid gap-4 ${shown.length === 2 ? "md:grid-cols-2" : shown.length > 2 ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}>
+        {shown.map((s) => {
+          const wide = shown.length === 1;
+          return (
+            <li key={s.slug} className="reveal">
+              <Link href={`/services/${s.slug}`} className={`group flex h-full flex-col rounded-card border border-line bg-paper hover:border-signal ${wide ? "md:flex-row" : ""}`}>
+                <span className="flex flex-1 flex-col gap-2 p-6">
+                  <span className="text-sm font-semibold text-muted">{s.category}</span>
+                  <h3 className="font-display text-2xl font-extrabold leading-snug">{s.name}</h3>
+                  {s.summary && <span className="max-w-[68ch] text-muted">{s.summary}</span>}
+                </span>
+                <span className={`flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-edge/40 p-6 ${wide ? "md:w-72 md:flex-col md:justify-center md:border-l-2 md:border-t-0" : ""}`}>
+                  <span className="text-3xl font-extrabold tabular-nums">{price(s)}</span>
+                  <span className={`btn btn-primary ${wide ? "md:w-full" : ""}`}>{t.view}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {shown.length === 0 && <p className="text-muted">{items.length ? t.noMatch : t.empty}</p>}
     </>
@@ -105,7 +103,7 @@ export function Ticket() {
   const step = tick % 5;
   const job = jobs[Math.floor(tick / 5) % jobs.length];
   return (
-    <div className={`float relative w-full max-w-sm justify-self-center rounded-[20px] bg-surface shadow-lift lg:left-[clamp(0px,calc(50vw_-_38rem),15rem)] lg:justify-self-end ${paused ? "[animation-play-state:paused]" : ""}`}>
+    <div className={`float relative w-full max-w-sm justify-self-center rounded-card border border-line bg-paper shadow-lift lg:justify-self-center ${paused ? "[animation-play-state:paused]" : ""}`}>
       <div className="border-b-2 border-dashed border-edge/40 px-6 pb-4 pt-5">
         <p className="text-sm font-semibold text-muted">{t.ticket.label}</p>
         <p className="mt-1 font-display text-2xl font-extrabold leading-tight">{job.name}</p>

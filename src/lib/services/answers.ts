@@ -9,7 +9,7 @@ export type Answers = Record<string, AnswerValue>;
 
 export type AnswerErrorCode =
   | "required" | "wrong_type" | "too_short" | "too_long" | "invalid_characters" | "invalid_email" | "invalid_phone"
-  | "invalid_date" | "out_of_range" | "not_integer" | "invalid_option" | "too_many_selected";
+  | "invalid_date" | "out_of_range" | "not_integer" | "invalid_option" | "too_many_selected" | "under_age";
 export type AnswerError = { field: string; code: AnswerErrorCode };
 
 export type ProcessedForm = {
@@ -114,6 +114,12 @@ function checkValue(f: FormField, raw: unknown, now: Date): Checked {
   }
 }
 
+/** True when the person born on this date (YYYY-MM-DD) has had an 18th birthday. */
+export function isAdult(born: string, now: Date): boolean {
+  const limit = new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate()));
+  return born <= limit.toISOString().slice(0, 10);
+}
+
 export function processAnswers(form: FormSchema, raw: Record<string, unknown>, now: Date = new Date()): ProcessedForm {
   const answers: Answers = {};
   const errors: AnswerError[] = [];
@@ -142,7 +148,9 @@ export function processAnswers(form: FormSchema, raw: Record<string, unknown>, n
         continue;
       }
       const checked = checkValue(f, value, now);
-      if (checked.ok) answers[f.key] = checked.value;
+      // Requests from under-18s are refused until parental consent is built. NERD stays closed to them.
+      if (checked.ok && f.key === "date_of_birth" && !isAdult(String(checked.value), now)) errors.push({ field: f.key, code: "under_age" });
+      else if (checked.ok) answers[f.key] = checked.value;
       else errors.push({ field: f.key, code: checked.code });
     }
   }
